@@ -1149,6 +1149,7 @@ function renderPropsLeaderboard(containerId, props, limit = 5) {
                 <th>Line</th>
                 <th>Score</th>
                 <th>EV</th>
+                <th>Book</th>
               </tr>
             </thead>
             <tbody>
@@ -1165,6 +1166,7 @@ function renderPropsLeaderboard(containerId, props, limit = 5) {
                     <td>${formatLineValue(prop.lineValue)}</td>
                     <td>${formatSportacularScore(prop.sportacularScore)}</td>
                     <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
+                    <td>${displayBook(prop.vendor)}</td>
                   </tr>
                 `;
               }).join("")}
