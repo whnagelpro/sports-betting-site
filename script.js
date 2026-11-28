@@ -3530,34 +3530,41 @@ async function renderHomeTopGames() {
       return;
     }
 
-    container.innerHTML = [
-      marketGroupHTML("Live", balancedGames.live.map(({ game, rank }, index) => `
-      <article class="home-top-card">
-        <div class="home-spotlight-title">#${index + 1} ${matchupLinks(game.league, game.awayTeam, game.homeTeam)}</div>
-        ${homeStatTable([
-          ["League", String(game.league || "").toUpperCase()],
-          ["Book", displayBook(game.vendor)],
-          ["Status", homeStatus(game.scheduleStatus)],
-          ["Score", formatSportacularScore(rank.sportacularScore)],
-          ["EV", formatEV(rank.ev)],
-          ["Bet", rank.bet || "—"]
-        ], rank.ev)}
-      </article>
-    `).join("")),
-      marketGroupHTML("Upcoming", balancedGames.upcoming.map(({ game, rank }, index) => `
-      <article class="home-top-card">
-        <div class="home-spotlight-title">#${index + 1} ${matchupLinks(game.league, game.awayTeam, game.homeTeam)}</div>
-        ${homeStatTable([
-          ["League", String(game.league || "").toUpperCase()],
-          ["Book", displayBook(game.vendor)],
-          ["Status", homeStatus(game.scheduleStatus)],
-          ["Score", formatSportacularScore(rank.sportacularScore)],
-          ["EV", formatEV(rank.ev)],
-          ["Bet", rank.bet || "—"]
-        ], rank.ev)}
-      </article>
-    `).join(""))
-    ].join("");
+    container.innerHTML = [balancedGames.live, balancedGames.upcoming].map((items, groupIndex) => {
+      if (!items.length) return "";
+      const title = groupIndex === 0 ? "Live" : "Upcoming";
+      return `
+        <div class="leaderboard-group">${title}</div>
+        <div class="odds-table-wrap">
+          <table class="odds-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>League</th>
+                <th>Game</th>
+                <th>Bet</th>
+                <th>Score</th>
+                <th>EV</th>
+                <th>Book</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map(({ game, rank }, index) => `
+                <tr>
+                  <td>${index + 1}</td>
+                  <td>${String(game.league || "").toUpperCase()}</td>
+                  <td>${matchupLinks(game.league, game.awayTeam, game.homeTeam)}</td>
+                  <td>${rank.bet || "—"}</td>
+                  <td>${formatSportacularScore(rank.sportacularScore)}</td>
+                  <td class="${getEVClass(rank.ev)}">${formatEV(rank.ev)}</td>
+                  <td>${displayBook(game.vendor)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }).join("");
   } catch (error) {
     console.error("Home top games render error:", error);
     container.innerHTML = `
@@ -3624,54 +3631,54 @@ const allProps = [
       return;
     }
 
-    container.innerHTML = [
-      marketGroupHTML("Live", propGroups.live.map((prop, index) => {
-          const fullName = getPropFullName(prop);
-          const isLockedPreview = index >= 3 && !hasFullPropsAccess;
-          return `
-            <article class="home-top-card ${isLockedPreview ? "blurred" : ""}">
-              <div class="home-spotlight-title">#${index + 1} ${
-                prop.playerId && prop.league
-                  ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${fullName}</a>`
-                  : fullName
-              } — ${formatPropTypeLabel(prop.propType)}</div>
-              ${homeStatTable([
-                ["League", String(prop.league || "").toUpperCase()],
-                ["Book", displayBook(prop.vendor)],
-                ["Matchup", prop.awayTeam && prop.homeTeam ? matchupLinks(prop.league, prop.awayTeam, prop.homeTeam) : "—"],
-                ["Status", homeStatus(prop.scheduleStatus)],
-                ["Score", formatSportacularScore(prop.sportacularScore)],
-                ["EV", formatEV(prop.ev)],
-                ["Bet", `${prop.betType || ""} ${formatLineValue(prop.lineValue)}`.trim()]
-              ], prop.ev)}
-              ${isLockedPreview ? `<div class="prop-upgrade-hint">Unlock the full prop board with All-Star</div>` : ""}
-            </article>
-          `;
-        }).join("")),
-      marketGroupHTML("Upcoming", propGroups.upcoming.map((prop, index) => {
-          const fullName = getPropFullName(prop);
-          const isLockedPreview = (propGroups.live.length + index) >= 3 && !hasFullPropsAccess;
-          return `
-            <article class="home-top-card ${isLockedPreview ? "blurred" : ""}">
-              <div class="home-spotlight-title">#${index + 1} ${
-                prop.playerId && prop.league
-                  ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${fullName}</a>`
-                  : fullName
-              } — ${formatPropTypeLabel(prop.propType)}</div>
-              ${homeStatTable([
-                ["League", String(prop.league || "").toUpperCase()],
-                ["Book", displayBook(prop.vendor)],
-                ["Matchup", prop.awayTeam && prop.homeTeam ? matchupLinks(prop.league, prop.awayTeam, prop.homeTeam) : "—"],
-                ["Status", homeStatus(prop.scheduleStatus)],
-                ["Score", formatSportacularScore(prop.sportacularScore)],
-                ["EV", formatEV(prop.ev)],
-                ["Bet", `${prop.betType || ""} ${formatLineValue(prop.lineValue)}`.trim()]
-              ], prop.ev)}
-              ${isLockedPreview ? `<div class="prop-upgrade-hint">Unlock the full prop board with All-Star</div>` : ""}
-            </article>
-          `;
-        }).join(""))
-    ].join("") +
+    const propRow = (prop, index, locked) => {
+      const fullName = getPropFullName(prop);
+      const playerCell = prop.playerId && prop.league
+        ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${fullName}</a>`
+        : fullName;
+      return `
+        <tr class="${locked ? "blurred" : ""}">
+          <td>${index + 1}</td>
+          <td>${String(prop.league || "").toUpperCase()}</td>
+          <td>${playerCell}</td>
+          <td>${prop.betType || "—"} ${formatPropTypeLabel(prop.propType)}</td>
+          <td>${formatLineValue(prop.lineValue)}</td>
+          <td>${formatSportacularScore(prop.sportacularScore)}</td>
+          <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
+        </tr>
+      `;
+    };
+    const propTable = (title, items, offset) => {
+      if (!items.length) return "";
+      return `
+        <div class="leaderboard-group">${title}</div>
+        <div class="odds-table-wrap">
+          <table class="odds-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>League</th>
+                <th>Player</th>
+                <th>Bet</th>
+                <th>Line</th>
+                <th>Score</th>
+                <th>EV</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((prop, index) => propRow(
+                prop,
+                index + 1,
+                !hasFullPropsAccess && (offset + index) >= 3
+              )).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
+
+    container.innerHTML = propTable("Live", propGroups.live, 0) +
+      propTable("Upcoming", propGroups.upcoming, propGroups.live.length) +
       (hasFullPropsAccess
         ? ""
         : `

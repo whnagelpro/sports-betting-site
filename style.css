@@ -1310,7 +1310,9 @@ input.sportsbook-select {
 }
 
 .home-top-grid .upgrade-cta-box,
-.home-top-grid .empty-state {
+.home-top-grid .empty-state,
+.home-top-grid .leaderboard-group,
+.home-top-grid .odds-table-wrap {
   grid-column: 1 / -1;
 }
 
