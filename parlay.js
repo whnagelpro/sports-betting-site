@@ -296,30 +296,53 @@ function renderSlip() {
     warning.hidden = true;
     return;
   }
-  slip.innerHTML = parlayLegs.map((leg, index) => `
-    <article class="parlay-leg">
-      <div>
-        <strong>${leg.league}</strong> ${leg.label}
-        <span>${formatOdds(leg.odds)} · hit ${formatPercent(leg.hitRate)} · score ${Number.isFinite(leg.boardScore) ? leg.boardScore.toFixed(1) : "—"}</span>
-      </div>
-      <button type="button" data-remove="${index}">Remove</button>
-    </article>
-  `).join("");
+  slip.innerHTML = `
+    <div class="odds-table-wrap">
+      <table class="odds-table">
+        <thead>
+          <tr>
+            <th>Leg</th>
+            <th>Odds</th>
+            <th>Hit Rate</th>
+            <th>Score</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${parlayLegs.map((leg, index) => `
+            <tr>
+              <td><strong>${leg.league}</strong> ${leg.label}</td>
+              <td>${formatOdds(leg.odds)}</td>
+              <td>${formatPercent(leg.hitRate)}</td>
+              <td>${Number.isFinite(leg.boardScore) ? leg.boardScore.toFixed(1) : "—"}</td>
+              <td><button type="button" data-remove="${index}">Remove</button></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
   const games = parlayLegs.map(leg => leg.gameId).filter(Boolean);
   warning.hidden = new Set(games).size === games.length;
   const result = scoreParlay(parlayLegs);
   const hitRates = parlayLegs.map(leg => leg.hitRate).filter(value => Number.isFinite(value));
   const combinedHitRate = hitRates.length === parlayLegs.length ? hitRates.reduce((product, value) => product * value, 1) : null;
   summary.innerHTML = `
-    <div><span>Parlay odds</span><strong>${formatOdds(result.american)}</strong></div>
-    <div><span>Decimal odds</span><strong>${result.decimal.toFixed(2)}</strong></div>
-    <div><span>Implied probability</span><strong>${formatPercent(result.implied)}</strong></div>
-    <div><span>Model probability</span><strong>${formatPercent(result.probability)}</strong></div>
-    <div><span>Combined hit rate</span><strong>${formatPercent(combinedHitRate)}</strong></div>
-    <div><span>Expected value</span><strong>${formatSigned(result.ev)}</strong></div>
-    <div><span>Price edge</span><strong>${formatPercent(result.priceEdge)}</strong></div>
-    <div><span>Sportacular Score</span><strong>${Number.isFinite(result.score) ? result.score.toFixed(1) : "—"}</strong></div>
-    <div><span>Result</span><strong class="${result.side === "Play" ? "play" : "no-play"}">${result.side}</strong></div>
+    <div class="odds-table-wrap">
+      <table class="odds-table odds-summary-table">
+        <tbody>
+          <tr><th scope="row">Parlay odds</th><td>${formatOdds(result.american)}</td></tr>
+          <tr><th scope="row">Decimal odds</th><td>${result.decimal.toFixed(2)}</td></tr>
+          <tr><th scope="row">Implied probability</th><td>${formatPercent(result.implied)}</td></tr>
+          <tr><th scope="row">Model probability</th><td>${formatPercent(result.probability)}</td></tr>
+          <tr><th scope="row">Combined hit rate</th><td>${formatPercent(combinedHitRate)}</td></tr>
+          <tr><th scope="row">Expected value</th><td>${formatSigned(result.ev)}</td></tr>
+          <tr><th scope="row">Price edge</th><td>${formatPercent(result.priceEdge)}</td></tr>
+          <tr><th scope="row">Sportacular Score</th><td>${Number.isFinite(result.score) ? result.score.toFixed(1) : "—"}</td></tr>
+          <tr><th scope="row">Result</th><td class="${result.side === "Play" ? "play" : "no-play"}">${result.side}</td></tr>
+        </tbody>
+      </table>
+    </div>
   `;
 }
 
@@ -348,15 +371,32 @@ async function findLegs() {
     const legs = openRows.flatMap(row => board === "odds" ? oddsLegsFromRow(row, league) : propLegsFromRow(row, league));
     const matches = legs.filter(leg => !query || leg.label.toLowerCase().includes(query)).slice(0, 24);
     status.textContent = matches.length ? `${matches.length} legs ready.` : "No upcoming legs matched. Games that have already started stay off the parlay.";
-    results.innerHTML = matches.map((leg, index) => `
-      <article class="parlay-result">
-        <div>
-          <strong>${leg.label}</strong>
-          <span>${formatOdds(leg.odds)} · hit ${formatPercent(leg.hitRate)} · score ${Number.isFinite(leg.boardScore) ? leg.boardScore.toFixed(1) : "—"}</span>
-        </div>
-        <button type="button" data-add="${index}">Add</button>
-      </article>
-    `).join("");
+    results.innerHTML = matches.length ? `
+      <div class="odds-table-wrap">
+        <table class="odds-table">
+          <thead>
+            <tr>
+              <th>Leg</th>
+              <th>Odds</th>
+              <th>Hit Rate</th>
+              <th>Score</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${matches.map((leg, index) => `
+              <tr>
+                <td>${leg.label}</td>
+                <td>${formatOdds(leg.odds)}</td>
+                <td>${formatPercent(leg.hitRate)}</td>
+                <td>${Number.isFinite(leg.boardScore) ? leg.boardScore.toFixed(1) : "—"}</td>
+                <td><button type="button" data-add="${index}">Add</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    ` : "";
     results.querySelectorAll("[data-add]").forEach(button => {
       button.addEventListener("click", () => addLeg(matches[Number(button.dataset.add)]));
     });

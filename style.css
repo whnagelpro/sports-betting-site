@@ -107,30 +107,13 @@ body {
 }
 
 .parlay-results,
-.parlay-slip {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.parlay-slip,
+.parlay-summary {
   margin-top: 14px;
 }
 
-.parlay-result,
-.parlay-leg {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  padding: 12px;
-  border-radius: 10px;
-  background: #0b1220;
-}
-
-.parlay-result span,
-.parlay-leg span,
-.parlay-note {
-  display: block;
-  color: #9fb0c9;
-  font-size: 0.9rem;
+.parlay-panel .odds-table button {
+  padding: 8px 12px;
 }
 
 .parlay-slip-head {
@@ -139,23 +122,10 @@ body {
   align-items: center;
 }
 
-.parlay-summary {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.parlay-summary div {
-  background: #0b1220;
-  border-radius: 10px;
-  padding: 12px;
-}
-
-.parlay-summary span {
+.parlay-note {
   display: block;
   color: #9fb0c9;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .parlay-warning {
@@ -173,8 +143,7 @@ body {
 
 @media (max-width: 800px) {
   .parlay-layout,
-  .parlay-controls,
-  .parlay-summary {
+  .parlay-controls {
     grid-template-columns: 1fr;
   }
 }
