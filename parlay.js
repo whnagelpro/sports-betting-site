@@ -190,12 +190,30 @@ function oddsLegsFromRow(row, league) {
   }).map(leg => {
     const hitRate = leg[6];
     const boardScore = String(row[leg[7]] || "") === leg[8] ? parlayNumber(row[leg[9]]) : null;
+    const book = parlayBook(vendor);
+    const market = leg[0].startsWith("Total") ? "Total" : leg[0].startsWith("Spread") ? "Spread" : "Moneyline";
+    const rawSide = leg[8];
+    const sideLabel = market === "Total" ? rawSide : (rawSide === "Away" ? away : home);
+    const lineValue = market === "Total"
+      ? row["Total Value"]
+      : market === "Spread"
+        ? (rawSide === "Away" ? row["Spread Away Value"] : row["Spread Home Value"])
+        : "";
+    const line = lineValue === undefined || lineValue === null || String(lineValue).trim() === "" ? "—" : String(lineValue);
     return {
       key: `${league}|${gameId}|${vendor}|${leg[0]}`,
       league: league.toUpperCase(),
       gameId,
       vendor,
-      label: `${leg[5]} (${parlayBook(vendor)})`,
+      kind: "odds",
+      matchup,
+      player: "",
+      market,
+      prop: "",
+      side: sideLabel,
+      line,
+      book,
+      label: `${matchup} ${market} ${sideLabel} ${line} ${book}`.toLowerCase(),
       odds: Number(leg[1]),
       probability: Number.isFinite(leg[2]) ? leg[2] : null,
       confidence: parlayNumber(leg[3]),
@@ -235,12 +253,22 @@ function propLegsFromRow(row, league) {
   const overRate = parlayPercent(row["Line Hit Rate"]);
   const boardSide = String(row["Best Side"] || "");
   const boardScore = parlayNumber(row["Sportacular Score"]);
+  const book = parlayBook(vendor);
+  const shownLine = String(line || "").trim() || "—";
   return legs.map(leg => ({
     key: `${league}|${gameId}|${row["Player Id"] || player}|${propType}|${line}|${vendor}|${leg.side}`,
     league: league.toUpperCase(),
     gameId,
     vendor,
-    label: `${player} ${propType} ${line} ${leg.side} (${parlayBook(vendor)})`,
+    kind: "prop",
+    matchup: "",
+    player,
+    market: "",
+    prop: propType,
+    side: leg.side,
+    line: shownLine,
+    book,
+    label: `${player} ${propType} ${shownLine} ${leg.side} ${book}`.toLowerCase(),
     odds: leg.odds,
     probability: Number.isFinite(leg.probability) ? leg.probability : null,
     confidence,
@@ -301,6 +329,30 @@ function formatSigned(value) {
   return Number.isFinite(value) ? value.toFixed(3) : "—";
 }
 
+function parlayText(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">");
+}
+
+function parlayLegCells(leg, mode) {
+  const shared = `
+    <td>${formatOdds(leg.odds) || "—"}</td>
+    <td>${parlayText(leg.book || "—")}</td>
+    <td>${formatPercent(leg.hitRate)}</td>
+    <td>${Number.isFinite(leg.boardScore) ? leg.boardScore.toFixed(1) : "—"}</td>
+  `;
+  const league = parlayText(leg.league || "—");
+  if (mode === "odds") {
+    return `<td>${league}</td><td>${parlayText(leg.matchup || "—")}</td><td>${parlayText(leg.market || "—")}</td><td>${parlayText(leg.side || "—")}</td><td>${parlayText(leg.line || "—")}</td>${shared}`;
+  }
+  if (mode === "props") {
+    return `<td>${league}</td><td>${parlayText(leg.player || "—")}</td><td>${parlayText(leg.prop || "—")}</td><td>${parlayText(leg.side || "—")}</td><td>${parlayText(leg.line || "—")}</td>${shared}`;
+  }
+  return `<td>${league}</td><td>${parlayText(leg.matchup || "—")}</td><td>${parlayText(leg.player || "—")}</td><td>${parlayText(leg.market || "—")}</td><td>${parlayText(leg.prop || "—")}</td><td>${parlayText(leg.side || "—")}</td><td>${parlayText(leg.line || "—")}</td>${shared}`;
+}
+
 function renderSlip() {
   const slip = document.getElementById("parlay-slip");
   const summary = document.getElementById("parlay-summary");
@@ -316,8 +368,15 @@ function renderSlip() {
       <table class="odds-table">
         <thead>
           <tr>
-            <th>Leg</th>
+            <th>League</th>
+            <th>Matchup</th>
+            <th>Player</th>
+            <th>Market</th>
+            <th>Prop</th>
+            <th>Side</th>
+            <th>Line</th>
             <th>Odds</th>
+            <th>Book</th>
             <th>Hit Rate</th>
             <th>Score</th>
             <th></th>
@@ -326,10 +385,7 @@ function renderSlip() {
         <tbody>
           ${parlayLegs.map((leg, index) => `
             <tr>
-              <td><strong>${leg.league}</strong> ${leg.label}</td>
-              <td>${formatOdds(leg.odds)}</td>
-              <td>${formatPercent(leg.hitRate)}</td>
-              <td>${Number.isFinite(leg.boardScore) ? leg.boardScore.toFixed(1) : "—"}</td>
+              ${parlayLegCells(leg, "slip")}
               <td><button type="button" data-remove="${index}">Remove</button></td>
             </tr>
           `).join("")}
@@ -391,8 +447,14 @@ async function findLegs() {
         <table class="odds-table">
           <thead>
             <tr>
-              <th>Leg</th>
+              <th>League</th>
+              ${board === "odds"
+                ? "<th>Matchup</th><th>Market</th>"
+                : "<th>Player</th><th>Prop</th>"}
+              <th>Side</th>
+              <th>Line</th>
               <th>Odds</th>
+              <th>Book</th>
               <th>Hit Rate</th>
               <th>Score</th>
               <th></th>
@@ -401,10 +463,7 @@ async function findLegs() {
           <tbody>
             ${matches.map((leg, index) => `
               <tr>
-                <td>${leg.label}</td>
-                <td>${formatOdds(leg.odds)}</td>
-                <td>${formatPercent(leg.hitRate)}</td>
-                <td>${Number.isFinite(leg.boardScore) ? leg.boardScore.toFixed(1) : "—"}</td>
+                ${parlayLegCells(leg, board === "odds" ? "odds" : "props")}
                 <td><button type="button" data-add="${index}">Add</button></td>
               </tr>
             `).join("")}
@@ -452,11 +511,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const odds = Number(document.getElementById("manual-odds").value);
     if (!americanToDecimal(odds)) return;
     const probability = parlayNumber(document.getElementById("manual-prob").value);
+    const description = document.getElementById("manual-label").value.trim();
     addLeg({
       key: `manual|${Date.now()}`,
       league: "MANUAL",
       gameId: "",
-      label: document.getElementById("manual-label").value.trim(),
+      kind: "manual",
+      matchup: description,
+      player: "",
+      market: "",
+      prop: "",
+      side: "",
+      line: "",
+      book: "",
+      label: description.toLowerCase(),
       odds,
       probability: probability !== null && probability > 1 ? probability / 100 : probability,
       confidence: null,
