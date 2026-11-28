@@ -149,7 +149,7 @@
       <h1>NHL Player Profiles</h1>
 
       <p class="league-description">
-        Select a team and player to open that player's profile.
+        Select a team to see its players.
       </p>
 
     </div>
@@ -165,8 +165,7 @@
         <h2>Find a Player</h2>
 
         <p>
-          Select an NHL team, then choose a player to view
-          their complete Sportacular profile.
+          Select an NHL team. Each player links to that profile.
         </p>
 
       </div>
@@ -191,40 +190,9 @@
 
         </div>
 
-
-        <div class="player-directory-control">
-
-          <label for="nhl-player-profile-player">
-            Player
-          </label>
-
-          <select
-            id="nhl-player-profile-player"
-            class="sportsbook-select"
-            disabled
-          >
-            <option value="">
-              Select a team first
-            </option>
-          </select>
-
-        </div>
-
-
-        <div class="player-directory-action">
-
-          <button
-            id="nhl-player-profile-button"
-            class="btn btn-primary"
-            type="button"
-            disabled
-          >
-            View Player Profile
-          </button>
-
-        </div>
-
       </div>
+
+      <div id="nhl-player-profile-list" class="player-directory-table"></div>
 
 
       <div

@@ -7720,14 +7720,9 @@ async function initPlayerProfileDirectory(league) {
       `${league}-player-profile-team`
     );
 
-  const playerSelect =
+  const list =
     document.getElementById(
-      `${league}-player-profile-player`
-    );
-
-  const profileButton =
-    document.getElementById(
-      `${league}-player-profile-button`
+      `${league}-player-profile-list`
     );
 
   const message =
@@ -7743,8 +7738,7 @@ async function initPlayerProfileDirectory(league) {
   */
   if (
     !teamSelect ||
-    !playerSelect ||
-    !profileButton
+    !list
   ) {
     return;
   }
@@ -7943,156 +7937,57 @@ async function initPlayerProfileDirectory(league) {
     });
 
 
-    /*
-      Team selection
-      ----------------
-      Filter active players to the selected team.
-    */
-    teamSelect.addEventListener(
-      "change",
-      () => {
+    const renderDirectory = (selectedTeam) => {
+      if (message) message.textContent = "";
 
-        const selectedTeam =
-          teamSelect.value;
-
-
-        playerSelect.innerHTML = `
-          <option value="">
-            Select a player
-          </option>
-        `;
-
-
-        playerSelect.disabled =
-          true;
-
-        profileButton.disabled =
-          true;
-
-
-        if (message) {
-          message.textContent = "";
-        }
-
-
-        if (!selectedTeam) {
-
-          playerSelect.innerHTML = `
-            <option value="">
-              Select a team first
-            </option>
-          `;
-
-          return;
-
-        }
-
-
-        const teamPlayers =
-          players
-            .filter(
-              (player) =>
-                player.team === selectedTeam
-            )
-            .sort(
-              (a, b) =>
-                a.name.localeCompare(b.name)
-            );
-
-
-        teamPlayers.forEach((player) => {
-
-          const option =
-            document.createElement("option");
-
-
-          option.value =
-            player.id;
-
-
-          option.textContent =
-            player.position
-              ? `${player.name} — ${player.position}`
-              : player.name;
-
-
-          playerSelect.appendChild(option);
-
-        });
-
-
-        if (!teamPlayers.length) {
-
-          playerSelect.innerHTML = `
-            <option value="">
-              No active players found
-            </option>
-          `;
-
-
-          if (message) {
-
-            message.textContent =
-              "No active players were found for this team.";
-
-          }
-
-
-          return;
-
-        }
-
-
-        playerSelect.disabled =
-          false;
-
+      if (!selectedTeam) {
+        list.innerHTML = `<p class="player-directory-message">Select a team to see its players.</p>`;
+        return;
       }
-    );
 
+      const teamPlayers = players
+        .filter((player) => player.team === selectedTeam)
+        .sort((a, b) => a.name.localeCompare(b.name));
 
-    /*
-      Player selection
-      ----------------
-      Enable profile navigation only after
-      an actual player ID is selected.
-    */
-    playerSelect.addEventListener(
-      "change",
-      () => {
-
-        profileButton.disabled =
-          !playerSelect.value;
-
-
-        if (message) {
-          message.textContent = "";
-        }
-
+      if (!teamPlayers.length) {
+        list.innerHTML = "";
+        if (message) message.textContent = "No active players were found for this team.";
+        return;
       }
-    );
 
+      const text = (value) => String(value || "")
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;")
+        .replace(/"/g, "&" + "quot;");
 
-    /*
-      Universal Player Profile navigation.
-    */
-    profileButton.addEventListener(
-      "click",
-      () => {
+      list.innerHTML = `
+        <div class="odds-table-wrap">
+          <table class="odds-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Position</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${teamPlayers.map((player) => `
+                <tr>
+                  <td><a class="player-link" href="player.html?league=${encodeURIComponent(league)}&id=${encodeURIComponent(player.id)}">${text(player.name)}</a></td>
+                  <td>${text(player.position) || "—"}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
 
-        const playerId =
-          playerSelect.value;
+    renderDirectory("");
 
-
-        if (!playerId) {
-          return;
-        }
-
-
-        window.location.href =
-          `player.html?league=${encodeURIComponent(league)}&id=${encodeURIComponent(playerId)}`;
-
-      }
-    );
+    teamSelect.addEventListener("change", () => {
+      renderDirectory(teamSelect.value);
+    });
 
 
     if (message) {
@@ -8127,19 +8022,7 @@ async function initPlayerProfileDirectory(league) {
     teamSelect.disabled =
       true;
 
-
-    playerSelect.innerHTML = `
-      <option value="">
-        Players unavailable
-      </option>
-    `;
-
-
-    playerSelect.disabled =
-      true;
-
-    profileButton.disabled =
-      true;
+    list.innerHTML = "";
 
 
     if (message) {

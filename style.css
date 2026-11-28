@@ -3148,7 +3148,7 @@ transition:.2s;
 
 .player-profile-directory {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(240px, 420px);
   gap: 24px;
   align-items: end;
 
@@ -3161,6 +3161,22 @@ transition:.2s;
 
   box-shadow:
     0 18px 45px rgba(0, 0, 0, 0.22);
+}
+
+.player-directory-table {
+  margin-top: 22px;
+}
+
+.player-directory-table a,
+.player-directory-table a:visited,
+.player-directory-table a:active {
+  color: #4ea3ff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.player-directory-table a:hover {
+  text-decoration: underline;
 }
 
 
@@ -3308,7 +3324,7 @@ transition:.2s;
 @media (max-width: 900px) {
 
   .player-profile-directory {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(240px, 420px);
   }
 
   .player-directory-action {
