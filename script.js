@@ -1933,6 +1933,72 @@ function buildNFLPropsFromRows(rows) {
   return consolidatedProps;
 }
 
+function oddsBoardRow(game, rank, league) {
+  const side = String(rank.side || "").trim();
+  let line = "—";
+  let odds = "N/A";
+  let sideLabel = side;
+  if (rank.market === "Total") {
+    line = formatLineValue(game.totalValue);
+    odds = formatAmericanOdds(side === "Under" ? game.totalUnderOdds : game.totalOverOdds);
+  } else if (rank.market === "Spread") {
+    const away = side === "Away";
+    line = formatLineValue(away ? game.spreadAwayValue : game.spreadHomeValue);
+    odds = formatAmericanOdds(away ? game.spreadAwayOdds : game.spreadHomeOdds);
+    sideLabel = away ? game.awayTeam : game.homeTeam;
+  } else if (rank.market === "Moneyline") {
+    const away = side === "Away";
+    odds = formatAmericanOdds(away ? game.moneylineAwayOdds : game.moneylineHomeOdds);
+    sideLabel = away ? game.awayTeam : game.homeTeam;
+  }
+  const status = game.scheduleStatus ? ` · ${slateOddsText(statusLabel(game.scheduleStatus))}` : "";
+  return `
+    <tr>
+      <td>${matchupLinks(league, game.awayTeam, game.homeTeam)}${status}</td>
+      <td>${slateOddsText(rank.market || "—")}</td>
+      <td>${slateOddsText(sideLabel || "—")}</td>
+      <td>${slateOddsText(line)}</td>
+      <td>${slateOddsText(odds)}</td>
+      <td>${formatSportacularScore(rank.sportacularScore)}</td>
+      <td>${slateOddsText(displayBook(game.vendor))}</td>
+    </tr>
+  `;
+}
+
+function oddsBoardTable(games, tierName, league) {
+  const rules = TIER_RULES[tierName] || TIER_RULES.Rookie;
+  let hidden = 0;
+  const rows = [];
+  games.forEach((game) => {
+    const ranked = [...(game.rankings || [])]
+      .filter((item) => String(item.side || "").trim().toLowerCase() !== "no play")
+      .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1));
+    hidden += Math.max(ranked.length - rules.maxRankingsPerGame, 0);
+    ranked.slice(0, rules.maxRankingsPerGame).forEach((rank) => rows.push({ game, rank }));
+  });
+  rows.sort((a, b) => (b.rank.sportacularScore ?? -1) - (a.rank.sportacularScore ?? -1));
+  if (!rows.length) return `<p class="player-directory-message">No Sportacular play in this group.</p>`;
+  return `
+    <div class="odds-table-wrap">
+      <table class="odds-table">
+        <thead>
+          <tr>
+            <th>Matchup</th>
+            <th>Market</th>
+            <th>Side</th>
+            <th>Line</th>
+            <th>Odds</th>
+            <th>Score</th>
+            <th>Book</th>
+          </tr>
+        </thead>
+        <tbody>${rows.map(({ game, rank }) => oddsBoardRow(game, rank, league)).join("")}</tbody>
+      </table>
+    </div>
+    ${hidden > 0 ? `<div class="locked-overlay"><h4>Unlock More Bets</h4><p>${hidden} more ranked side${hidden === 1 ? "" : "s"} available in higher tiers.</p></div>` : ""}
+  `;
+}
+
 function createBetCard(game, tierName = "Rookie", league = "nba") {
   const rules = TIER_RULES[tierName] || TIER_RULES.Rookie;
   const ranked = [...game.rankings]
@@ -2892,8 +2958,8 @@ async function renderOddsPage(pageKey) {
 
       const groups = splitBalanced(filteredGames, filteredGames.length);
       container.innerHTML = [
-        marketGroupHTML("Live", groups.live.map((game) => createBetCard(game, currentTier, config.emptyLabel.toLowerCase())).join("")),
-        marketGroupHTML("Upcoming", groups.upcoming.map((game) => createBetCard(game, currentTier, config.emptyLabel.toLowerCase())).join(""))
+        marketGroupHTML("Live", oddsBoardTable(groups.live, currentTier, config.emptyLabel.toLowerCase())),
+        marketGroupHTML("Upcoming", oddsBoardTable(groups.upcoming, currentTier, config.emptyLabel.toLowerCase()))
       ].join("");
     };
 
