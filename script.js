@@ -2658,9 +2658,10 @@ function populateSportsbookFilter(selectId, items, onChange) {
   if (!select) return;
 
   const currentValue = select.value || "All";
-  const vendors = [...new Set(items.map((item) => item.vendor).filter(Boolean))].sort();
+  const vendors = [...new Set(items.map((item) => item.vendor).filter(Boolean))]
+    .sort((a, b) => displayBook(a).localeCompare(displayBook(b)));
 
-  populateSelectOptions(selectId, vendors, "All Sportsbooks", currentValue);
+  populateSelectOptions(selectId, vendors, "All Sportsbooks", currentValue, displayBook);
   select.onchange = () => onChange();
 }
 
