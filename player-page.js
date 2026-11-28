@@ -71,6 +71,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Sportsbook", "The Sportsbook row on the featured prop. On the All Player Props table it is labeled Book. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
             ${guideItem("Line", "The Line row on the featured prop, and the Line column in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
             ${guideItem("Odds", "The Odds row on the featured prop, and the Odds column in All Player Props. The page can say an American price such as -115 or +120, or -.")}
+            ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
             ${guideItem("All Player Props", "The table under the featured prop. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. The last column says Add when the game has not started, and is blank once it has.")}
             ${guideItem("Prop", "The Prop column in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards.")}
             ${guideItem("Side", "The Side column in All Player Props. The page can say Over or Under.")}
@@ -126,6 +127,9 @@ async function initPlayerPage() {
         trendHitRates = await fetchPlayerTrendHitRates().catch(() => ({}));
         propHitRates = await fetchPlayerPropHitRates().catch(() => ({}));
         await renderPlayerTonight();
+        if (typeof renderPlayerSlateOdds === "function") {
+            await renderPlayerSlateOdds(currentLeague, player?.hero?.team || "");
+        }
 
         renderProps();
 
