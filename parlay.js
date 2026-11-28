@@ -195,7 +195,7 @@ function oddsLegsFromRow(row, league) {
       league: league.toUpperCase(),
       gameId,
       vendor,
-      label: `${leg[5]} (${vendor})`,
+      label: `${leg[5]} (${parlayBook(vendor)})`,
       odds: Number(leg[1]),
       probability: Number.isFinite(leg[2]) ? leg[2] : null,
       confidence: parlayNumber(leg[3]),
@@ -240,7 +240,7 @@ function propLegsFromRow(row, league) {
     league: league.toUpperCase(),
     gameId,
     vendor,
-    label: `${player} ${propType} ${line} ${leg.side} (${vendor})`,
+    label: `${player} ${propType} ${line} ${leg.side} (${parlayBook(vendor)})`,
     odds: leg.odds,
     probability: Number.isFinite(leg.probability) ? leg.probability : null,
     confidence,
@@ -270,6 +270,21 @@ function scoreParlay(legs) {
   }
   const play = score !== null && ev >= 0.05 && probability >= 0.52 && priceEdge >= 0.03 && confidence >= 50 && score >= 55;
   return { decimal, american, probability, implied, ev, priceEdge, confidence, risk, score, side: play ? "Play" : "No Play" };
+}
+
+function parlayBook(vendor) {
+  const value = String(vendor || "").trim();
+  const names = {
+    draftkings: "DraftKings",
+    fanduel: "FanDuel",
+    betmgm: "BetMGM",
+    caesars: "Caesars",
+    kalshi: "Kalshi",
+    pointsbet: "PointsBet",
+    betrivers: "BetRivers",
+    espnbet: "ESPN BET"
+  };
+  return names[value.toLowerCase().replace(/[\s_-]/g, "")] || value || "—";
 }
 
 function formatOdds(odds) {

@@ -1962,7 +1962,7 @@ function createBetCard(game, tierName = "Rookie", league = "nba") {
       <div class="bet-card-header">
         <div>
           <h3>${matchupLinks(league, game.awayTeam, game.homeTeam)}</h3>
-          <p class="bet-subtext">Sportsbook: ${game.vendor} | Game Date: ${game.gameDate}${game.scheduleStatus ? ` | ${statusLabel(game.scheduleStatus)}` : ""}</p>
+          <p class="bet-subtext">Sportsbook: ${displayBook(game.vendor)} | Game Date: ${game.gameDate}${game.scheduleStatus ? ` | ${statusLabel(game.scheduleStatus)}` : ""}</p>
         </div>
         <div class="bet-card-analytics">
           <table class="odds-table odds-summary-table">
@@ -2129,7 +2129,7 @@ function createPropCard(prop) {
       <div class="prop-card-header">
         <div>
           <h3>${playerTitle} — ${formatPropTypeLabel(prop.propType)}</h3>
-          <p class="prop-meta">${prop.awayTeam && prop.homeTeam ? `${matchupLinks(prop.league, prop.awayTeam, prop.homeTeam)} | ` : ""}${prop.vendor} | ${prop.gameDate || "Today"}${prop.scheduleStatus ? ` | ${statusLabel(prop.scheduleStatus)}` : ""}</p>
+          <p class="prop-meta">${prop.awayTeam && prop.homeTeam ? `${matchupLinks(prop.league, prop.awayTeam, prop.homeTeam)} | ` : ""}${displayBook(prop.vendor)} | ${prop.gameDate || "Today"}${prop.scheduleStatus ? ` | ${statusLabel(prop.scheduleStatus)}` : ""}</p>
         </div>
         <div class="bet-card-analytics">
           <table class="odds-table odds-summary-table">
