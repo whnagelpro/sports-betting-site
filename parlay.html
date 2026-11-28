@@ -94,6 +94,110 @@
       <div class="container">
         <h1>Sportacular Parlay Calculator</h1>
         <p class="league-description">Add legs from games that have not started, or type American odds. The parlay price multiplies. The model probability multiplies. Each board leg shows its hit rate, and those rates multiply into a combined hit rate. Same-game legs are allowed, and they are marked as correlated.</p>
+        <div class="guide-panel parlay-guide">
+          <h3 class="guide-panel-title">How to Read a Parlay</h3>
+          <p class="guide-panel-text">Hover over any term below for a quick explanation in plain English.</p>
+          <div class="guide-panel-links">
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Leg</span>
+              <div class="hover-guide-tooltip">
+                <strong>Leg</strong><br>
+                The bet in the results table and the slip. A board leg names the side and the sportsbook. A typed leg uses the description you entered. On the slip, the league sits in front of the bet. The slip can say NBA, NHL, MLB, NFL, or MANUAL.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Odds</span>
+              <div class="hover-guide-tooltip">
+                <strong>Odds</strong><br>
+                The American price for that leg. The cell can say a price such as -110 or +150, or be blank when the price is missing.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Hit Rate</span>
+              <div class="hover-guide-tooltip">
+                <strong>Hit Rate</strong><br>
+                How often that result has happened in the logged games. The cell can say a percent such as 70.0%, or —. A moneyline leg says —. A typed leg says —.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Score</span>
+              <div class="hover-guide-tooltip">
+                <strong>Score</strong><br>
+                The Sportacular Score for that leg when it is the best side on the board. The cell can say a number such as 82.4, or —. The other side of the same market says —.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Parlay odds</span>
+              <div class="hover-guide-tooltip">
+                <strong>Parlay odds</strong><br>
+                The multiplied American price for every leg on the slip. The row can say a price such as +264 or -110.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Decimal odds</span>
+              <div class="hover-guide-tooltip">
+                <strong>Decimal odds</strong><br>
+                The same parlay price in decimal form. The row can say a number such as 2.64.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Implied probability</span>
+              <div class="hover-guide-tooltip">
+                <strong>Implied probability</strong><br>
+                The chance baked into the parlay price. The row can say a percent such as 32.5%.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Model probability</span>
+              <div class="hover-guide-tooltip">
+                <strong>Model probability</strong><br>
+                Sportacular’s estimated chance that every leg hits, found by multiplying the leg probabilities. The row can say a percent such as 28.4%, or — when a leg has no model probability.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Combined hit rate</span>
+              <div class="hover-guide-tooltip">
+                <strong>Combined hit rate</strong><br>
+                The leg hit rates multiplied together. The row can say a percent such as 18.4%, or — when any leg is missing a hit rate.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Expected value</span>
+              <div class="hover-guide-tooltip">
+                <strong>Expected value</strong><br>
+                The value of the parlay price against the model probability. The row can say a number such as 0.084 or -0.120, or — when a leg has no model probability.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Price edge</span>
+              <div class="hover-guide-tooltip">
+                <strong>Price edge</strong><br>
+                The model probability minus the implied probability. The row can say a percent such as 4.2%, or — when a leg has no model probability.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Sportacular Score</span>
+              <div class="hover-guide-tooltip">
+                <strong>Sportacular Score</strong><br>
+                The 0 to 100 grade for the whole parlay. It uses the price edge, expected value, the weakest leg confidence, and the average risk. The row can say a number such as 71.2, or — when a typed leg or a missing input leaves the score unset.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Result</span>
+              <div class="hover-guide-tooltip">
+                <strong>Result</strong><br>
+                Whether the parlay clears Sportacular’s play bar. The row can say Play or No Play. Play requires a score of at least 55, expected value of at least 0.05, a model probability of at least 52%, a price edge of at least 3%, and confidence of at least 50.
+              </div>
+            </div>
+            <div class="hover-guide-item">
+              <span class="hover-guide-term">Same game</span>
+              <div class="hover-guide-tooltip">
+                <strong>Same game</strong><br>
+                The warning under the slip. It appears only when two or more legs are from the same game. The warning says: Two or more legs are from the same game. Those results are correlated, so the multiplied probability is not independent.
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
     <section class="container parlay-layout">
@@ -185,6 +289,38 @@
         });
       }
     });
-  </script>
+
+    if (window.innerWidth <= 768) {
+      document.querySelectorAll(".dropdown > a").forEach((link) => {
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          link.parentElement.classList.toggle("open");
+        });
+      });
+    }
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const isMobile = window.matchMedia("(max-width: 768px)").matches;
+    if (!isMobile) return;
+    document.querySelectorAll(".guide-panel .hover-guide-term").forEach((term) => {
+      term.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const item = term.closest(".hover-guide-item");
+        if (!item) return;
+        document.querySelectorAll(".guide-panel .hover-guide-item.tooltip-open").forEach((openItem) => {
+          if (openItem !== item) openItem.classList.remove("tooltip-open");
+        });
+        item.classList.toggle("tooltip-open");
+      });
+    });
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".guide-panel .hover-guide-item.tooltip-open").forEach((item) => {
+        item.classList.remove("tooltip-open");
+      });
+    });
+  });
+</script>
 </body>
 </html>
