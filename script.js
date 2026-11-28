@@ -3326,6 +3326,7 @@ async function renderHomeSpotlights() {
           <th>Line</th>
           <th>Score</th>
           <th>EV</th>
+          <th>Book</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
@@ -3394,7 +3395,7 @@ async function renderHomeSpotlights() {
     const propRow = (league, label, prop) => {
       const leagueCell = `<a class="home-league-link" href="${league}-props.html">${label}</a>`;
       if (!prop) {
-        return `<tr><td>${leagueCell}</td><td colspan="5">No top prop right now.</td></tr>`;
+        return `<tr><td>${leagueCell}</td><td colspan="6">No top prop right now.</td></tr>`;
       }
       const name = getPropFullName(prop);
       const player = prop.playerId
@@ -3408,6 +3409,7 @@ async function renderHomeSpotlights() {
           <td>${formatLineValue(prop.lineValue)}</td>
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
+          <td>${displayBook(prop.vendor)}</td>
         </tr>
       `;
     };
