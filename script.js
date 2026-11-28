@@ -1789,6 +1789,7 @@ function buildNFLPropsFromRows(rows) {
         : null;
 
     const sportacularScore = readSheetNumber(row["Sportacular Score"]);
+    const sportacularEdge = readSheetNumber(row["Sportacular Edge"]);
     const confidenceTier = safeText(row["Confidence Tier"], "");
     const lineHitRate = formatStoredPercent(row["Line Hit Rate"]);
 
@@ -1826,6 +1827,7 @@ function buildNFLPropsFromRows(rows) {
         riskTier,
         modelConfidence,
         sportacularScore,
+        sportacularEdge,
         confidenceTier,
         lineHitRate,
 
@@ -1870,6 +1872,7 @@ function buildNFLPropsFromRows(rows) {
         riskTier,
         modelConfidence,
         sportacularScore,
+        sportacularEdge,
         confidenceTier,
         lineHitRate,
 
@@ -4363,6 +4366,7 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Odds", "The Odds column in Slate Game Odds. The American price for that side. The page can say a price such as -110 or +150, or N/A.")}
       ${guideItem("Score", "The Score column in Slate Game Odds. The 0 to 100 Sportacular Score for that market. The page can say a number such as 82.4, or —.")}
       ${guideItem("Book", "The Book column in Slate Game Odds. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
+      ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is the Model Edge percent, such as 10.0%, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
       ${guideItem("Rating Tier", "The Rating Tier row. The page can say Elite, Strong, Average, Below Average, Weak, or --.")}
       ${guideItem("Rating Notes", `The Rating Notes row. The page can say ${notes}`)}
       ${guideItem("Season Snapshot", "The season table under the ratings. Team is what the team produced. Opponents is what the other team did in those same games. Use the View menu for Season totals or Per game. Open either section to see its table. A missing number says --.")}
@@ -6733,6 +6737,96 @@ async function renderPlayerSlateOdds(league, teamName) {
   }
 }
 
+function profileEdgePercent(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  if (Math.abs(number) <= 1) return `${(number * 100).toFixed(1)}%`;
+  if (Math.abs(number) <= 100) return `${number.toFixed(1)}%`;
+  return "—";
+}
+
+async function renderTeamSlateProps(league, teamName) {
+  const anchor = document.getElementById("team-slate-odds") || document.getElementById("team-header");
+  if (!anchor || document.getElementById("team-slate-props")) return;
+  const section = document.createElement("section");
+  section.id = "team-slate-props";
+  section.className = "team-section";
+  section.innerHTML = `
+    <div class="container">
+      <h2>All Player Props</h2>
+      <div id="team-slate-props-content"><p class="player-directory-message">Loading player props.</p></div>
+    </div>
+  `;
+  anchor.insertAdjacentElement("afterend", section);
+  const content = document.getElementById("team-slate-props-content");
+  const name = String(teamName || "").trim().toLowerCase();
+  try {
+    const props = await fetchHomepageProps(league);
+    const rows = props
+      .filter((prop) =>
+        String(prop.awayTeam || "").trim().toLowerCase() === name ||
+        String(prop.homeTeam || "").trim().toLowerCase() === name
+      )
+      .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1));
+    if (!rows.length) {
+      const urls = { nba: NBA_CSV_URL, nhl: NHL_CSV_URL, mlb: MLB_CSV_URL, nfl: NFL_CSV_URL };
+      const games = await fetchLeagueGames(urls[league]).catch(() => []);
+      const hasGame = games.some((game) =>
+        String(game.awayTeam || "").trim().toLowerCase() === name ||
+        String(game.homeTeam || "").trim().toLowerCase() === name
+      );
+      content.innerHTML = `<p class="player-directory-message">${hasGame
+        ? "Props are posted, but none of them are an Over or Under play."
+        : "This team does not have an open game on the current slate."}</p>`;
+      return;
+    }
+    content.innerHTML = `
+      <div class="odds-table-wrap">
+        <table class="odds-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Prop</th>
+              <th>Side</th>
+              <th>Line</th>
+              <th>Odds</th>
+              <th>Score</th>
+              <th>EV</th>
+              <th>Book</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((prop) => {
+              const playerName = getPropFullName(prop) || "Player";
+              const playerCell = prop.playerId
+                ? `<a class="player-link" href="player.html?league=${encodeURIComponent(league)}&id=${encodeURIComponent(prop.playerId)}">${slateOddsText(playerName)}</a>`
+                : slateOddsText(playerName);
+              const score = Number.isFinite(Number(prop.sportacularScore))
+                ? Number(prop.sportacularScore).toFixed(2)
+                : "—";
+              return `
+                <tr>
+                  <td>${playerCell}</td>
+                  <td>${slateOddsText(formatPropTypeLabel(prop.propType))}</td>
+                  <td>${slateOddsText(prop.bestSide || prop.betType || "—")}</td>
+                  <td>${slateOddsText(formatLineValue(prop.lineValue))}</td>
+                  <td>${slateOddsText(formatAmericanOdds(prop.genericOdds))}</td>
+                  <td>${score}</td>
+                  <td>${profileEdgePercent(prop.sportacularEdge)}</td>
+                  <td>${slateOddsText(displayBook(prop.vendor))}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (error) {
+    console.error("Team slate props failed:", error);
+    content.innerHTML = `<p class="player-directory-message">Unable to load player props right now.</p>`;
+  }
+}
+
 async function initTeamProfilePage() {
 
   console.log("Initializing Team Profile Page...");
@@ -6792,6 +6886,7 @@ async function initTeamProfilePage() {
   }
 
   await renderTeamSlateOdds(league, decodeURIComponent(team));
+  await renderTeamSlateProps(league, decodeURIComponent(team));
 
   document.getElementById("team-subtitle").textContent =
     league.toUpperCase();
