@@ -4370,14 +4370,14 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Rating Tier", "The Rating Tier row. The page can say Elite, Strong, Average, Below Average, Weak, or --.")}
       ${guideItem("Rating Notes", `The Rating Notes row. The page can say ${notes}`)}
       ${guideItem("Season Snapshot", "The season table under the ratings. Team is what the team produced. Opponents is what the other team did in those same games. Use the View menu for Season totals or Per game. Open either section to see its table. A missing number says --.")}
-      ${guideItem("Strength", "The Strength row on a trend card. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
-      ${guideItem("Direction", "The Direction row on a trend card. The page can say Up, Down, or Flat.")}
-      ${guideItem("Trend Score", "The Trend Score row. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
-      ${guideItem("Above Season", "The Above Season row. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
-      ${guideItem("Confidence", "The Confidence row on a trend card. A number from 0 to 100. It does not say Elite or Lean.")}
-      ${guideItem("Risk", "The Risk row on a trend card. The page can say Low, Medium, or High.")}
-      ${guideItem("Window", "The first column of the trend table. The page can say Last 3, Last 5, Last 10, or Season. The Season hit-rate cell says —.")}
-      ${guideItem("Hit Rate", "The Hit Rate column. The page can say a percent such as 70%, or —.")}
+      ${guideItem("Strength", "The Strength column in Current Team Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
+      ${guideItem("Direction", "The Direction column in Current Team Trends. The page can say Up, Down, or Flat.")}
+      ${guideItem("Trend Score", "The Trend Score column in Current Team Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
+      ${guideItem("Above Season", "The Above Season column in Current Team Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
+      ${guideItem("Confidence", "The Confidence column in Current Team Trends. A number from 0 to 100. It does not say Elite or Lean.")}
+      ${guideItem("Risk", "The Risk column in Current Team Trends. The page can say Low, Medium, or High.")}
+      ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
+      ${guideItem("Hit Rate", "The hit rate inside a window cell. The page can say a percent such as 70%, or —.")}
     </div>
   </div>`;
   bindProfileGuide(slot);
@@ -4422,6 +4422,16 @@ function trendSummaryTable(row) {
       </tbody>
     </table>
   `;
+}
+
+function teamTrendWindowCell(row, avgKey, hitKey) {
+  const avg = formatTrendAvg(row[avgKey]);
+  const hit = hitKey ? formatTrendHit(row[hitKey]) : "";
+  const show = (value) => value && value !== "N/A";
+  if (show(avg) && show(hit)) return `${avg} · ${hit}`;
+  if (show(avg)) return avg;
+  if (show(hit)) return hit;
+  return "—";
 }
 
 function trendWindowTable(row) {
@@ -7726,45 +7736,49 @@ if (teamTrendsLoadError) {
     (a, b) => Number(b["Trend Score"]) - Number(a["Trend Score"])
   );
 
-  trendsContainer.innerHTML =
-    rankedTeamTrends.map((row) => trendCardShell(
-      row["Metric"] || "Trend",
-      row["Team"] || "",
-      row
-    )).join("");
-
-    document
-      .querySelectorAll(".team-trend-card")
-      .forEach(card => {
-
-        card.addEventListener("click", () => {
-
-          document
-            .querySelectorAll(".team-trend-card")
-            .forEach(c => c.classList.remove("selected"));
-
-          card.classList.add("selected");
-
-          const metric = card.dataset.metric;
-
-          const trend =
-            teamTrends.find(
-              t => t["Metric"] === metric
-            );
-
-          if (!trend) return;
-
-          // renderModelEdge(trend);
-
-        });
-
-      });
-
-      if (teamTrends.length > 0) {
-
-          // renderModelEdge(teamTrends[0]);
-
-      }
+  trendsContainer.innerHTML = `
+    <div class="odds-table-wrap">
+      <table class="odds-table">
+        <thead>
+          <tr>
+            <th>Trend</th>
+            <th>Strength</th>
+            <th>Direction</th>
+            <th>Trend Score</th>
+            <th>Above Season</th>
+            <th>Last 3</th>
+            <th>Last 5</th>
+            <th>Last 10</th>
+            <th>Season</th>
+            <th>Confidence</th>
+            <th>Risk</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rankedTeamTrends.map((row) => {
+            const note = String(row["Trend Note"] || "").trim();
+            const scoreRaw = row["Trend Score"];
+            const score = scoreRaw === undefined || String(scoreRaw).trim() === "" ? "—" : formatTrendScore(scoreRaw);
+            return `
+              <tr>
+                <td${note ? ` title="${slateOddsText(note)}"` : ""}>${slateOddsText(row["Metric"] || "Trend")}</td>
+                <td>${slateOddsText(row["Trend Strength"] || "—")}</td>
+                <td>${slateOddsText(row["Trend Direction"] || "—")}</td>
+                <td>${slateOddsText(score)}</td>
+                <td>${slateOddsText(formatAboveSeason(row["Above Season %"]) || "—")}</td>
+                <td>${slateOddsText(teamTrendWindowCell(row, "Last 3 Avg", "Hit Rate Last 3"))}</td>
+                <td>${slateOddsText(teamTrendWindowCell(row, "Last 5 Avg", "Hit Rate Last 5"))}</td>
+                <td>${slateOddsText(teamTrendWindowCell(row, "Last 10 Avg", "Hit Rate Last 10"))}</td>
+                <td>${slateOddsText(teamTrendWindowCell(row, "Season Avg"))}</td>
+                <td>${slateOddsText(row["Confidence Score"] || "—")}</td>
+                <td>${slateOddsText(row["Risk Tier"] || "—")}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
 }
 
 console.log(teamGames);
