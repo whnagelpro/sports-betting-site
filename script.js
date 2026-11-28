@@ -6596,6 +6596,106 @@ function updateTeamProfileSEO(
 
 }
 
+async function renderTeamSlateOdds(league, teamName) {
+  const header = document.getElementById("team-header");
+  if (!header || document.getElementById("team-slate-odds")) return;
+  const section = document.createElement("section");
+  section.id = "team-slate-odds";
+  section.className = "team-section";
+  section.innerHTML = `
+    <div class="container">
+      <h2>Slate Game Odds</h2>
+      <div id="team-slate-odds-content"><p class="player-directory-message">Loading slate odds.</p></div>
+    </div>
+  `;
+  header.insertAdjacentElement("afterend", section);
+  const content = document.getElementById("team-slate-odds-content");
+  const urls = { nba: NBA_CSV_URL, nhl: NHL_CSV_URL, mlb: MLB_CSV_URL, nfl: NFL_CSV_URL };
+  const text = (value) => String(value ?? "")
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">");
+
+  try {
+    const games = await fetchLeagueGames(urls[league]);
+    const name = String(teamName || "").trim().toLowerCase();
+    const teamGames = games.filter((game) =>
+      String(game.awayTeam || "").trim().toLowerCase() === name ||
+      String(game.homeTeam || "").trim().toLowerCase() === name
+    );
+    if (!teamGames.length) {
+      content.innerHTML = `<p class="player-directory-message">This team does not have an open game on the current slate.</p>`;
+      return;
+    }
+
+    const rows = teamGames.flatMap((game) => (game.rankings || []).flatMap((rank) => {
+      const side = String(rank.side || "").trim();
+      if (!side || side.toLowerCase() === "no play") return [];
+      let line = "—";
+      let odds = "N/A";
+      let sideLabel = side;
+      if (rank.market === "Total") {
+        line = formatLineValue(game.totalValue);
+        odds = formatAmericanOdds(side === "Under" ? game.totalUnderOdds : game.totalOverOdds);
+      } else if (rank.market === "Spread") {
+        const away = side === "Away";
+        line = formatLineValue(away ? game.spreadAwayValue : game.spreadHomeValue);
+        odds = formatAmericanOdds(away ? game.spreadAwayOdds : game.spreadHomeOdds);
+        sideLabel = away ? game.awayTeam : game.homeTeam;
+      } else if (rank.market === "Moneyline") {
+        const away = side === "Away";
+        odds = formatAmericanOdds(away ? game.moneylineAwayOdds : game.moneylineHomeOdds);
+        sideLabel = away ? game.awayTeam : game.homeTeam;
+      }
+      return [{
+        market: rank.market,
+        side: sideLabel,
+        line,
+        odds,
+        score: rank.sportacularScore,
+        book: game.vendor
+      }];
+    })).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+
+    if (!rows.length) {
+      content.innerHTML = `<p class="player-directory-message">Odds are posted, but none of them are a Sportacular play.</p>`;
+      return;
+    }
+
+    content.innerHTML = `
+      <div class="odds-table-wrap">
+        <table class="odds-table">
+          <thead>
+            <tr>
+              <th>Market</th>
+              <th>Side</th>
+              <th>Line</th>
+              <th>Odds</th>
+              <th>Score</th>
+              <th>Book</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((row) => `
+              <tr>
+                <td>${text(row.market)}</td>
+                <td>${text(row.side)}</td>
+                <td>${text(row.line)}</td>
+                <td>${text(row.odds)}</td>
+                <td>${formatSportacularScore(row.score)}</td>
+                <td>${text(displayBook(row.book))}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (error) {
+    console.error("Team slate odds failed:", error);
+    content.innerHTML = `<p class="player-directory-message">Unable to load slate odds right now.</p>`;
+  }
+}
+
 async function initTeamProfilePage() {
 
   console.log("Initializing Team Profile Page...");
@@ -6653,6 +6753,8 @@ async function initTeamProfilePage() {
       links.insertAdjacentElement("afterend", note);
     }
   }
+
+  await renderTeamSlateOdds(league, decodeURIComponent(team));
 
   document.getElementById("team-subtitle").textContent =
     league.toUpperCase();
