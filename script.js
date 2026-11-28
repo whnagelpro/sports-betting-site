@@ -693,18 +693,17 @@ function createNHLTeamGameLogRow(game) {
   const goalsAllowed =
     Number(game["Goals Allowed"] || 0);
 
-  let result = "T";
+  const storedResult = String(game.Result || "").trim().toUpperCase();
+  let result = storedResult;
 
-  if (goalsFor > goalsAllowed) {
-    result = "W";
-  }
-
-  if (goalsFor < goalsAllowed) {
-    result = "L";
+  if (!result) {
+    result = "T";
+    if (goalsFor > goalsAllowed) result = "W";
+    if (goalsFor < goalsAllowed) result = "L";
   }
 
   const resultClass =
-    result === "W"
+    result === "W" || result === "OTW" || result === "SOW"
       ? "team-result-win"
       : result === "L"
         ? "team-result-loss"
@@ -8216,6 +8215,7 @@ function teamResultColumns(league) {
 }
 
 function teamRecordsFromLogs(league, logs) {
+  if (league === "nhl") return nhlRecordsFromLogs(logs);
   const [forKey, allowedKey] = teamResultColumns(league);
   const records = new Map();
   (logs || []).forEach((row) => {
@@ -8234,6 +8234,37 @@ function teamRecordsFromLogs(league, logs) {
     record.winPct = games ? (record.wins + record.ties * 0.5) / games : null;
     record.label = record.ties
       ? `${record.wins}-${record.losses}-${record.ties}`
+      : `${record.wins}-${record.losses}`;
+  });
+  return records;
+}
+
+function nhlRecordsFromLogs(logs) {
+  const records = new Map();
+  (logs || []).forEach((row) => {
+    const name = String(row.Team || "").trim();
+    if (!name) return;
+    if (!records.has(name)) records.set(name, { wins: 0, losses: 0, otLosses: 0 });
+    const record = records.get(name);
+    const result = String(row.Result || "").trim().toUpperCase();
+    const scored = Number(row["Goals For"]);
+    const allowed = Number(row["Goals Allowed"]);
+
+    if (result === "W" || result === "OTW" || result === "SOW") record.wins += 1;
+    else if (result === "OTL" || result === "SOL") record.otLosses += 1;
+    else if (result === "L") record.losses += 1;
+    else if (Number.isFinite(scored) && Number.isFinite(allowed)) {
+      if (scored > allowed) record.wins += 1;
+      else if (scored < allowed) record.losses += 1;
+      else record.otLosses += 1;
+    }
+  });
+  records.forEach((record) => {
+    const games = record.wins + record.losses + record.otLosses;
+    record.ties = record.otLosses;
+    record.winPct = games ? (record.wins + record.otLosses * 0.5) / games : null;
+    record.label = record.otLosses
+      ? `${record.wins}-${record.losses}-${record.otLosses}`
       : `${record.wins}-${record.losses}`;
   });
   return records;
