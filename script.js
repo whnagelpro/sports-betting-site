@@ -3568,6 +3568,7 @@ const allProps = [
           <td>${formatLineValue(prop.lineValue)}</td>
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
+          <td>${displayBook(prop.vendor)}</td>
         </tr>
       `;
     };
@@ -3586,6 +3587,7 @@ const allProps = [
                 <th>Line</th>
                 <th>Score</th>
                 <th>EV</th>
+                <th>Book</th>
               </tr>
             </thead>
             <tbody>
