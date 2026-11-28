@@ -31,6 +31,7 @@ const PLAYER_SCHEDULE_CSV = {
 
 let closedPropKeys = new Set();
 let playerGameHasStarted = false;
+let playerSlateGame = null;
 
 const PLAYER_PROPS_CSV = {
     nba: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSV5XcArDjbKFyuONKov27C10JpN63ZcNiVKMnz5G4OEbM4tGToyslSZw9anHPAQfCE0IQupDMg8Cay/pub?gid=590324617&single=true&output=csv",
@@ -674,13 +675,9 @@ async function renderPlayerTonight() {
         const response = await fetch(url);
         if (!response.ok) return;
         const rows = parseProfileCSV(await response.text());
-        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date());
         const name = teamName.toLowerCase();
-        const tonight = rows.find((row) => {
-            const away = String(row["Away Team"] || "").trim().toLowerCase();
-            const home = String(row["Home Team"] || "").trim().toLowerCase();
-            return profileSheetDate(row["Game Date"]) === today && (away === name || home === name);
-        });
+        const tonight = findPlayerSlateGame(rows, teamName);
+        playerSlateGame = tonight;
         if (!tonight) return;
 
         const away = String(tonight["Away Team"] || "").trim();
@@ -689,7 +686,10 @@ async function renderPlayerTonight() {
         const note = document.createElement("p");
         note.id = "player-tonight";
         playerGameHasStarted = profileGameHasStarted(tonight.Status);
-        note.textContent = `Tonight: ${isAway ? "at" : "vs"} ${isAway ? home : away} · ${tonight.Status || (playerGameHasStarted ? "Started" : "Scheduled")}`;
+        const kickoffDate = profileKickoffDate(tonight);
+        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date());
+        const label = kickoffDate && kickoffDate !== today ? "Next game" : "Tonight";
+        note.textContent = `${label}: ${isAway ? "at" : "vs"} ${isAway ? home : away} · ${tonight.Status || (playerGameHasStarted ? "Started" : "Scheduled")}`;
         teamEl.insertAdjacentElement("afterend", note);
     } catch (error) {
         console.error("Player schedule lookup failed:", error);
@@ -1561,9 +1561,11 @@ function renderProps() {
 
             grid.innerHTML = `
                 <article class="trend-card empty-state">
-                    <h3>No Player Props Available</h3>
+                    <h3>${playerSlateGame ? "Props Not Posted Yet" : "No Game on This Slate"}</h3>
                     <p>
-                        Check back once props are available for this player.
+                        ${playerSlateGame
+                            ? "This player has a game on the slate, but no props are on the board yet."
+                            : "This player does not have a game on the current slate, so there are no props to show."}
                     </p>
                 </article>
             `;
@@ -1884,8 +1886,10 @@ function renderProps() {
     if (!visibleProps.length) {
         grid.innerHTML = `
             <article class="trend-card empty-state">
-                <h3>No Open Props</h3>
-                <p>This player's props are for a game that is already final, postponed, or cancelled.</p>
+                <h3>${playerSlateGame ? "No Sportacular Play" : "No Open Props"}</h3>
+                <p>${playerSlateGame
+                    ? "Props are posted, but none of them are an Over or Under play."
+                    : "This player's props are for a game that is already final, postponed, or cancelled."}</p>
             </article>
         `;
         return;
@@ -2167,6 +2171,33 @@ function profileSheetDate(value) {
     const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (!match) return "";
     return `${match[3]}-${match[1].padStart(2, "0")}-${match[2].padStart(2, "0")}`;
+}
+
+function profileClosedStatus(status) {
+    return ["final", "complete", "completed", "postponed", "cancelled", "canceled"].includes(String(status || "").trim().toLowerCase());
+}
+
+function profileKickoffDate(row) {
+    const dated = profileSheetDate(row["Game Date"]);
+    if (dated) return dated;
+    const kick = String(row.Kickoff || row["Start Time"] || "").trim();
+    if (!kick) return "";
+    const parsed = new Date(kick);
+    if (Number.isNaN(parsed.getTime())) return profileSheetDate(kick);
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(parsed);
+}
+
+function findPlayerSlateGame(rows, teamName) {
+    const name = String(teamName || "").trim().toLowerCase();
+    if (!name) return null;
+    const games = rows.filter((row) => {
+        const away = String(row["Away Team"] || "").trim().toLowerCase();
+        const home = String(row["Home Team"] || "").trim().toLowerCase();
+        return away === name || home === name;
+    });
+    const open = games.filter((row) => !profileClosedStatus(row.Status));
+    open.sort((a, b) => String(a.Kickoff || a["Start Time"] || a["Game Date"] || "").localeCompare(String(b.Kickoff || b["Start Time"] || b["Game Date"] || "")));
+    return open[0] || null;
 }
 
 async function fetchPlayerPropHitRates() {

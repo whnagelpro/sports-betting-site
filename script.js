@@ -2373,13 +2373,15 @@ async function teamTonight(league, teamName) {
     const response = await fetch(url);
     if (!response.ok) return null;
     const rows = parseCSV(await response.text());
-    const today = getTodayDateString();
     const name = teamName.trim().toLowerCase();
-    return rows.find((row) => {
+    const games = rows.filter((row) => {
       const away = String(row["Away Team"] || "").trim().toLowerCase();
       const home = String(row["Home Team"] || "").trim().toLowerCase();
-      return normalizeDate(row["Game Date"]) === today && (away === name || home === name);
-    }) || null;
+      return away === name || home === name;
+    });
+    const open = games.filter((row) => !isClosedGameStatus(row.Status));
+    open.sort((a, b) => String(a.Kickoff || a["Start Time"] || a["Game Date"] || "").localeCompare(String(b.Kickoff || b["Start Time"] || b["Game Date"] || "")));
+    return open[0] || null;
   } catch (error) {
     console.error("Team schedule lookup failed:", error);
     return null;
@@ -6642,7 +6644,12 @@ async function initTeamProfilePage() {
       const isAway = away.toLowerCase() === teamName.trim().toLowerCase();
       const note = document.createElement("p");
       note.id = "team-tonight";
-      note.textContent = `Tonight: ${isAway ? "at" : "vs"} ${isAway ? home : away} · ${tonight.Status || "Scheduled"}`;
+      const kickoff = String(tonight.Kickoff || tonight["Start Time"] || tonight["Game Date"] || "").trim();
+      const kickoffDate = /^\d{4}-\d{2}-\d{2}/.test(kickoff)
+        ? kickoff.slice(0, 10)
+        : (Number.isNaN(new Date(kickoff).getTime()) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date(kickoff)));
+      const label = kickoffDate && kickoffDate !== getTodayDateString() ? "Next game" : "Tonight";
+      note.textContent = `${label}: ${isAway ? "at" : "vs"} ${isAway ? home : away} · ${tonight.Status || "Scheduled"}`;
       links.insertAdjacentElement("afterend", note);
     }
   }
