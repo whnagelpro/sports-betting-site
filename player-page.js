@@ -67,7 +67,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Confidence", "The Confidence row on the summary. The page can say Early when fewer than 3 games are available, or Elite, Strong, Solid, or Lean.")}
             ${guideItem("Best Prop", "The Best Prop row. The name of the prop Sportacular ranks first for this player, or -.")}
             ${guideItem("Suggested Play", "The Suggested Play row. The page can say Over or Under plus the line, such as Over 24.5, or -.")}
-            ${guideItem("Sportsbook", "The Sportsbook row. The page can say DraftKings, FanDuel, BetMGM, Caesars, BetRivers, or ESPN BET.")}
+            ${guideItem("Sportsbook", "The Sportsbook row. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
             ${guideItem("Line", "The Line row on today's prop. The number the sportsbook set, or a blank cell when no prop is posted.")}
             ${guideItem("Odds", "The Odds row. American odds such as -115 or +120.")}
             ${guideItem("Model Probability", "The Model Probability row. The page can say a percent such as 58.0%, or -.")}
@@ -1442,24 +1442,7 @@ function renderAnalyticsDashboard() {
             .replace(/\b\w/g, char => char.toUpperCase());
     };
 
-    const formatSportsbookName = value => {
-
-        const raw = String(value || "")
-            .trim()
-            .toLowerCase();
-
-        const sportsbookNames = {
-            draftkings: "DraftKings",
-            fanduel: "FanDuel",
-            betrivers: "BetRivers",
-            betmgm: "BetMGM",
-            caesars: "Caesars",
-            espnbet: "ESPN BET"
-        };
-
-        return sportsbookNames[raw] ??
-            formatDashboardLabel(value);
-    };
+    const formatSportsbookName = formatProfileBook;
 
     const dashboardRecommendation =
         dashboardContract.recommendation;
@@ -1856,7 +1839,7 @@ function renderProps() {
 
     "top-prop-book":
 
-        topProp.sportsbook,
+        formatProfileBook(topProp.sportsbook),
 
     "top-prop-ev":
         formatEdgePercent(topPropModelEdge),
@@ -2026,7 +2009,7 @@ function renderProps() {
 
                 <div class="prop-subtitle">
 
-                    ${prop.sportsbook ?? "-"}
+                    ${formatProfileBook(prop.sportsbook)}
 
                 </div>
 
@@ -2645,6 +2628,22 @@ function renderTrendCards() {
 // ------------------------------------------------------
 // Utilities
 // ------------------------------------------------------
+
+function formatProfileBook(value) {
+    const raw = String(value || "").trim().toLowerCase().replace(/[\s_-]/g, "");
+    const names = {
+        draftkings: "DraftKings",
+        fanduel: "FanDuel",
+        betmgm: "BetMGM",
+        caesars: "Caesars",
+        kalshi: "Kalshi",
+        pointsbet: "PointsBet",
+        betrivers: "BetRivers",
+        espnbet: "ESPN BET"
+    };
+    if (!raw) return "-";
+    return names[raw] || String(value).replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+}
 
 function formatEdgePercent(value) {
 
