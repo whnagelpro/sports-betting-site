@@ -81,6 +81,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("EV", "The EV column on the featured play and in All Player Props. The Model Edge percent. The page can say a percent such as 10.0%, or -.")}
             ${guideItem("Model Probability", "The Model Probability column on the featured play. The page can say a percent such as 58.0%, or -.")}
             ${guideItem("Hit Rate", "The Hit Rate column on the featured play. The page can say a percent such as 70%, or -.")}
+            ${guideItem("Analytics Insights", "The table under the player card. Insight is the title. Note is the written sentence. Trend Score can say a number such as 12.4, 12.4 (Early) when fewer than 3 games are available, or -. Strength and Risk say Early in that case. Otherwise Strength can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown, and Risk can say Low, Medium, High, or Very High. A missing value says -.")}
             ${guideItem("Strength", "The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
             ${guideItem("Direction", "The Direction column in Current Player Trends. The page can say Up, Down, or Flat.")}
             ${guideItem("Trend Score", "The Trend Score column in Current Player Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
@@ -2424,123 +2425,39 @@ function createSeasonPanel(panel) {
 
 function createInsightCard(insight) {
 
-    const card = document.createElement("article");
-
-    card.className = "trend-card";
-
-    const formatInsightNumber = (
-        value,
-        decimals = 1
-    ) => {
-
-        if (
-            value === null ||
-            value === undefined ||
-            value === ""
-        ) {
-            return "-";
-        }
-
+    const formatInsightNumber = (value, decimals = 1) => {
+        if (value === null || value === undefined || value === "") return "-";
         const number = Number(value);
-
-        if (!Number.isFinite(number)) {
-            return "-";
-        }
-
-        return number.toFixed(decimals);
+        return Number.isFinite(number) ? number.toFixed(decimals) : "-";
     };
 
-    /*
-        D10Q — Sample-size-aware Analytics Insight Trend Score
+    const rawInsightTrendScore = formatInsightNumber(insight.trendScore ?? insight.score);
+    const insightSampleSize = getTrendSampleSize(insight);
+    const displayTrendScore = rawInsightTrendScore === "-"
+        ? "-"
+        : (insightSampleSize !== null && insightSampleSize < 3)
+            ? `${rawInsightTrendScore} (Early)`
+            : rawInsightTrendScore;
+    const displayTrendStrength = insightSampleSize !== null && insightSampleSize < 3
+        ? "Early"
+        : (insight.trendStrength ?? insight.strength ?? "-");
+    const displayRisk = insightSampleSize !== null && insightSampleSize < 3
+        ? "Early"
+        : (insight.riskTier ?? insight.risk ?? "-");
+    const text = (value) => String(value ?? "")
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;");
 
-        Preserve the underlying Trend Score, but clearly mark
-        scores based on fewer than 3 games as early-sample
-        observations in the Analytics Insights presentation.
-    */
-    const rawInsightTrendScore =
-        formatInsightNumber(
-            insight.trendScore ??
-            insight.score
-        );
-
-    const insightSampleSize =
-        getTrendSampleSize(insight);
-
-    const displayTrendScore =
-        rawInsightTrendScore === "-"
-            ? "-"
-            : (
-                insightSampleSize !== null &&
-                insightSampleSize < 3
-            )
-                ? `${rawInsightTrendScore} (Early)`
-                : rawInsightTrendScore;
-
-    const rawDisplayTrendStrength =
-        insight.trendStrength ??
-        insight.strength ??
-        "-";
-
-    const displayTrendStrength =
-        insightSampleSize !== null &&
-        insightSampleSize < 3
-            ? "Early"
-            : rawDisplayTrendStrength;
-
-    /*
-        D10T — Sample-size-aware Analytics Insight Risk Tier
-
-        Preserve the backend Risk Tier, but when fewer than
-        3 games are available display "Early" so Analytics
-        Insights remain consistent with Player Momentum and
-        Season Overview.
-    */
-
-    const rawDisplayRisk =
-        insight.riskTier ??
-        insight.risk ??
-        "-";
-
-    const displayRisk =
-        insightSampleSize !== null &&
-        insightSampleSize < 3
-            ? "Early"
-            : rawDisplayRisk;
-
-    card.innerHTML = `
-
-        <div class="trend-icon">
-
-            ${insight.icon ?? "📈"}
-
-        </div>
-
-        <h3>
-
-            ${insight.title ?? "-"}
-
-        </h3>
-
-        <p>
-
-            ${insight.text ?? ""}
-
-        </p>
-
-        <div class="odds-table-wrap">
-            <table class="odds-table odds-summary-table">
-                <tbody>
-                    <tr><th scope="row">Trend Score</th><td>${displayTrendScore}</td></tr>
-                    <tr><th scope="row">Trend Strength</th><td>${displayTrendStrength}</td></tr>
-                    <tr><th scope="row">Risk Tier</th><td>${displayRisk}</td></tr>
-                </tbody>
-            </table>
-        </div>
-
+    return `
+        <tr>
+            <td>${text(insight.title || "-")}</td>
+            <td>${text(insight.text || "-")}</td>
+            <td>${text(displayTrendScore)}</td>
+            <td>${text(displayTrendStrength)}</td>
+            <td>${text(displayRisk)}</td>
+        </tr>
     `;
-
-    return card;
-
 }
 
 function renderInsights() {
@@ -2565,20 +2482,22 @@ function renderInsights() {
 
     section.hidden = false;
 
-    grid.innerHTML = "";
-
-    player.insights.forEach(insight => {
-
-        grid.appendChild(
-
-            createInsightCard(
-                insight
-            )
-
-        );
-
-    });
-
+    grid.innerHTML = `
+        <div class="odds-table-wrap">
+            <table class="odds-table">
+                <thead>
+                    <tr>
+                        <th>Insight</th>
+                        <th>Note</th>
+                        <th>Trend Score</th>
+                        <th>Strength</th>
+                        <th>Risk</th>
+                    </tr>
+                </thead>
+                <tbody>${player.insights.map(createInsightCard).join("")}</tbody>
+            </table>
+        </div>
+    `;
 }
 
 function setupBackButtons() {
