@@ -14,6 +14,7 @@ let currentPlayerId = "";
 let player = null;
 let trendHitRates = {};
 let propHitRates = {};
+let playerTrendRows = [];
 
 const PLAYER_TREND_CSV = {
     nba: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSV5XcArDjbKFyuONKov27C10JpN63ZcNiVKMnz5G4OEbM4tGToyslSZw9anHPAQfCE0IQupDMg8Cay/pub?gid=1458653646&single=true&output=csv",
@@ -79,13 +80,12 @@ function renderPlayerProfileGuide() {
             ${guideItem("EV", "The EV column in All Player Props. The same Model Edge percent as the featured prop. The page can say a percent such as 10.0%, or -.")}
             ${guideItem("Model Probability", "The Model Probability row. The page can say a percent such as 58.0%, or -.")}
             ${guideItem("Hit Rate", "The Hit Rate row on the featured prop. The page can say a percent such as 70%, or -.")}
-            ${guideItem("Status", "The Status column in the trends table. The page can say Rising, Falling, or Stable. Fewer than 3 games stays Stable.")}
-            ${guideItem("Trend Score", "The Trend Score column. The page can say a plus number such as +12.4, a minus number such as -8.1, or -. Fewer than 3 games still shows the number.")}
-            ${guideItem("Trend Strength", "The Strength column. The page can say Early when fewer than 3 games are available, or Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
-            ${guideItem("Risk Tier", "The Risk column. The page can say Early when fewer than 3 games are available, or Low, Medium, High, or Very High.")}
-            ${guideItem("Momentum Confidence", "The Confidence column. The page can say High, Moderate, or Low. Fewer than 3 games says Low. A missing score says Unavailable.")}
-            ${guideItem("Sample", "The Sample column. The page can say Based on 5 games, Based on 1 game, or Sample size unavailable.")}
-            ${guideItem("Hit Rate Last 5", "The Hit Rate Last 5 column. How often the result showed up in the last five logged games. The page can say a percent such as 70%, or -.")}
+            ${guideItem("Strength", "The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
+            ${guideItem("Direction", "The Direction column in Current Player Trends. The page can say Up, Down, or Flat.")}
+            ${guideItem("Trend Score", "The Trend Score column in Current Player Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
+            ${guideItem("Above Season", "The Above Season column in Current Player Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
+            ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
+            ${guideItem("Risk Tier", "The Risk column in Current Player Trends. The page can say Low, Medium, or High.")}
             ${guideItem("Season production", "The table on the right side of the player card. Season totals are the counting stats for the season, such as 394 points. Per game divides those totals by games played, such as 24.6 points per game. Use the View menu to switch. A missing number says —.")}
         </div>
     </div>`;
@@ -2055,10 +2055,10 @@ async function fetchPlayerTrendHitRates() {
     if (!response.ok) return {};
 
     const rows = parseProfileCSV(await response.text());
+    playerTrendRows = rows.filter((row) => String(row["Player ID"] || "").trim() === String(currentPlayerId));
     const rates = {};
 
-    rows.forEach((row) => {
-        if (String(row["Player ID"] || "").trim() !== String(currentPlayerId)) return;
+    playerTrendRows.forEach((row) => {
         const stat = String(row["Stat Type"] || "").trim();
         const hitRate = String(row["Hit Rate Last 5"] || "").trim();
         if (stat && hitRate) rates[stat] = hitRate;
@@ -2210,36 +2210,15 @@ function renderTrendCards() {
 
     if (!grid || !section) return;
 
-    if (!player.trends?.length) {
+    if (!playerTrendRows.length) {
 
         section.hidden = false;
 
         grid.innerHTML = `
-
             <article class="trend-card empty-state">
-
-                <div class="trend-icon">
-
-                    📊
-
-                </div>
-
-                <h3>
-
-                    No Trends Available
-
-                </h3>
-
-                <p>
-
-                    Sportacular has not generated any qualifying trends
-                    for this player yet. Check back after additional games
-                    have been played.
-
-                </p>
-
+                <h3>No Trends Available</h3>
+                <p>Sportacular has not generated any qualifying trends for this player yet. Check back after additional games have been played.</p>
             </article>
-
         `;
 
         return;
@@ -2254,49 +2233,26 @@ function renderTrendCards() {
         .replace(/>/g, "&" + "gt;")
         .replace(/"/g, "&" + "quot;");
 
-    const rows = (player.trends || []).map((trend) => {
-        const rawTrendScore = trend.trendScore ?? trend.score;
-        const numericTrendScore =
-            rawTrendScore !== null &&
-            rawTrendScore !== undefined &&
-            rawTrendScore !== "" &&
-            Number.isFinite(Number(rawTrendScore))
-                ? Number(rawTrendScore)
-                : null;
-        const displayTrendScore =
-            numericTrendScore === null
-                ? "-"
-                : numericTrendScore > 0
-                    ? `+${numericTrendScore.toFixed(1)}`
-                    : numericTrendScore.toFixed(1);
-        const displayTrendStrength = trend.trendStrength ?? trend.strength ?? "-";
-        const rawDisplayRisk = trend.riskTier ?? trend.risk ?? "-";
-        const sampleSize = getTrendSampleSize(trend);
-        const displayRisk = sampleSize !== null && sampleSize < 3 ? "Early" : rawDisplayRisk;
-        const visualState = getTrendVisualState(trend);
-        const strength = String(trend.trendStrength ?? trend.strength ?? "").trim().toLowerCase();
-        const risk = String(trend.riskTier ?? trend.risk ?? "").trim().toLowerCase();
-        let confidence = "Low";
-        if (numericTrendScore === null) confidence = "Unavailable";
-        else if (sampleSize !== null && sampleSize < 3) confidence = "Low";
-        else if (sampleSize !== null && sampleSize >= 5 && Math.abs(numericTrendScore) >= 25 && strength === "strong" && risk === "low") confidence = "High";
-        else if (sampleSize !== null && sampleSize >= 3 && Math.abs(numericTrendScore) >= 10 && strength !== "weak" && risk !== "high") confidence = "Moderate";
-        const sampleLabel = sampleSize === null
-            ? "Sample size unavailable"
-            : `Based on ${sampleSize} ${sampleSize === 1 ? "game" : "games"}`;
-        const shownStrength = sampleSize !== null && sampleSize < 3 ? "Early" : displayTrendStrength;
-        const title = text(trend.title || "Trend");
-        const description = text(trend.description || "");
+    const ranked = [...playerTrendRows].sort(
+        (a, b) => Number(b["Trend Score"]) - Number(a["Trend Score"])
+    );
+
+    const body = ranked.map((row) => {
+        const note = String(row["Trend Note"] || "").trim();
+        const scoreRaw = row["Trend Score"];
+        const score = scoreRaw === undefined || String(scoreRaw).trim() === "" ? "—" : formatTrendScore(scoreRaw);
         return `
             <tr>
-                <td${description ? ` title="${description}"` : ""}>${title}</td>
-                <td>${text(visualState.label)}</td>
-                <td>${text(displayTrendScore)}</td>
-                <td>${text(trendHitRates[trend.title] || "-")}</td>
-                <td>${text(shownStrength)}</td>
-                <td>${text(displayRisk)}</td>
-                <td>${text(confidence)}</td>
-                <td>${text(sampleLabel)}</td>
+                <td${note ? ` title="${text(note)}"` : ""}>${text(row["Stat Type"] || "Trend")}</td>
+                <td>${text(row["Trend Strength"] || "—")}</td>
+                <td>${text(row["Trend Direction"] || "—")}</td>
+                <td>${text(score)}</td>
+                <td>${text(formatAboveSeason(row["Above Season %"]) || "—")}</td>
+                <td>${text(teamTrendWindowCell(row, "Last 3 Avg", "Hit Rate Last 3"))}</td>
+                <td>${text(teamTrendWindowCell(row, "Last 5 Avg", "Hit Rate Last 5"))}</td>
+                <td>${text(teamTrendWindowCell(row, "Last 10 Avg", "Hit Rate Last 10"))}</td>
+                <td>${text(teamTrendWindowCell(row, "Season Avg"))}</td>
+                <td>${text(row["Risk Tier"] || "—")}</td>
             </tr>
         `;
     }).join("");
@@ -2307,16 +2263,18 @@ function renderTrendCards() {
                 <thead>
                     <tr>
                         <th>Trend</th>
-                        <th>Status</th>
-                        <th>Trend Score</th>
-                        <th>Hit Rate Last 5</th>
                         <th>Strength</th>
+                        <th>Direction</th>
+                        <th>Trend Score</th>
+                        <th>Above Season</th>
+                        <th>Last 3</th>
+                        <th>Last 5</th>
+                        <th>Last 10</th>
+                        <th>Season</th>
                         <th>Risk</th>
-                        <th>Confidence</th>
-                        <th>Sample</th>
                     </tr>
                 </thead>
-                <tbody>${rows}</tbody>
+                <tbody>${body}</tbody>
             </table>
         </div>
     `;
