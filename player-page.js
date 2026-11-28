@@ -63,7 +63,8 @@ function renderPlayerProfileGuide() {
         <p class="guide-panel-text">Hover over any term below for a quick explanation in plain English.</p>
         <div class="guide-panel-links">
             ${guideItem("Sportacular Score", "The Score column on the featured play. A 0 to 100 grade for the player's best prop. The page can say a number such as 82.40, or -.")}
-            ${guideItem("Rating", "The Rating row. Up to five stars. The page can say a mix of ★, ½, and ☆, or ☆☆☆☆☆ when a rating is not available.")}
+            ${guideItem("Rating", "The Rating column on the featured play. Up to five stars. The page can say a mix of ★, ½, and ☆, or ☆☆☆☆☆ when a rating is not available.")}
+            ${guideItem("Confidence", "The Confidence column on the featured play. The page can say Early when fewer than 3 games are available, or Elite, Strong, Solid, or Lean.")}
             ${guideItem("Recommendation", "The Side column on the featured play. The page can say Over, Under, No Play, or -.")}
             ${guideItem("Model Edge", "The EV column on the featured play and in All Player Props. The page can say a percent such as 10.0%, or -.")}
             ${guideItem("Best Prop", "The Best Prop row. The name of the prop Sportacular ranks first for this player, or -.")}
@@ -72,7 +73,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Line", "The Line column on the featured play and in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
             ${guideItem("Odds", "The Odds column on the featured play and in All Player Props. The page can say an American price such as -115 or +120, or -.")}
             ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
-            ${guideItem("Featured Play", "The one-row table at the top of Today's Player Props. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. View Trends jumps to Current Player Trends.")}
+            ${guideItem("Featured Play", "The one-row table at the top of Today's Player Props. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. View Trends jumps to Current Player Trends.")}
             ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. The last column says Add when the game has not started, and is blank once it has.")}
             ${guideItem("Prop", "The Prop column on the featured play and in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards. The featured play can also say No Recommended Play.")}
             ${guideItem("Side", "The Side column on the featured play and in All Player Props. The page can say Over, Under, or No Play.")}
@@ -117,8 +118,6 @@ async function initPlayerPage() {
         renderHero();
 
         renderInsights();
-
-        renderAnalyticsDashboard();
 
         renderQuickStats();
 
@@ -1244,285 +1243,22 @@ function getSportacularStarRating(score) {
         "☆".repeat(5 - stars);
 }
 
-function renderAnalyticsDashboard() {
-
-    const section = document.getElementById(
-        "analytics-dashboard-section"
-    );
-
-    const dashboard =
-        document.getElementById(
-            "analytics-dashboard"
-        );
-
-    if (!dashboard || !section) return;
-
-    if (
-
-    !player.analytics ||
-
-    !player.analytics.bestProp
-
-) {
-
-    section.hidden = true;
-
-    return;
-
+function featuredRating(value) {
+    const numericStars = Number(value);
+    if (!Number.isFinite(numericStars)) return "☆☆☆☆☆";
+    const bounded = Math.max(0, Math.min(5, numericStars));
+    const full = Math.floor(bounded);
+    const half = bounded - full >= 0.5;
+    return "★".repeat(full) + (half ? "½" : "") + "☆".repeat(Math.max(0, 5 - full - (half ? 1 : 0)));
 }
 
-    section.hidden = false;
-
-    const analytics = player.analytics;
-
-    /*
-        D10Y — Backend-authoritative Top Prop consumer
-
-        player.analytics.bestProp is the authoritative selection.
-
-        Match that selection back to player.props by ID so the dashboard
-        can use the complete prop record without independently choosing
-        another prop.
-
-        Score matching remains a compatibility fallback only for older
-        responses that do not provide a bestProp ID.
-    */
-    const authoritativeBestProp =
-        analytics?.bestProp ??
-        null;
-
-    const matchedBestProp =
-        authoritativeBestProp?.id != null
-            ? (
-                player.props?.find(
-                    prop =>
-                        prop?.id != null &&
-                        String(prop.id) ===
-                        String(authoritativeBestProp.id)
-                ) ??
-                null
-            )
-            : null;
-
-    const legacyScoreMatchedProp =
-        !matchedBestProp &&
-        authoritativeBestProp?.id == null &&
-        authoritativeBestProp?.score != null
-            ? (
-                player.props?.find(
-                    prop =>
-                        prop?.sportacularScore != null &&
-                        Number(prop.sportacularScore) ===
-                        Number(authoritativeBestProp.score)
-                ) ??
-                null
-            )
-            : null;
-
-    const dashboardProp =
-        matchedBestProp ??
-        legacyScoreMatchedProp ??
-        authoritativeBestProp;
-
-    const dashboardAnalytics =
-        dashboardProp?.analytics ??
-        null;
-
-    /*
-        D10Y — Normalized dashboard analytics contract
-
-        The selected prop remains authoritative for prop-specific analytics.
-        Top-level player.analytics remains the authoritative aggregate
-        source and compatibility fallback.
-    */
-    const dashboardContract = {
-
-        score:
-            dashboardProp?.sportacularScore ??
-            authoritativeBestProp?.score ??
-            analytics?.sportacularScore ??
-            analytics?.score ??
-            null,
-
-        edge:
-            dashboardProp?.sportacularEdge ??
-            dashboardAnalytics?.sportacularEdge ??
-            dashboardAnalytics?.modelEdge ??
-            authoritativeBestProp?.sportacularEdge ??
-            analytics?.modelEdge ??
-            null,
-
-        recommendation:
-            dashboardProp?.recommendation ??
-            dashboardAnalytics?.recommendation ??
-            authoritativeBestProp?.recommendation ??
-            analytics?.recommendation ??
-            "-",
-
-        confidence:
-            dashboardProp?.confidenceTier ??
-            dashboardAnalytics?.confidence ??
-            dashboardProp?.confidence ??
-            authoritativeBestProp?.confidence ??
-            analytics?.confidence ??
-            "-",
-
-        sportsbook:
-            dashboardProp?.sportsbook ??
-            authoritativeBestProp?.sportsbook ??
-            null,
-
-        line:
-            dashboardProp?.line ??
-            authoritativeBestProp?.line ??
-            null,
-
-        propName:
-            dashboardProp?.displayName ??
-            dashboardProp?.market ??
-            authoritativeBestProp?.displayName ??
-            authoritativeBestProp?.market ??
-            null
-    };
-
-    const modelEdgeValue =
-        dashboardContract.edge;
-
-    const dashboardScore =
-        dashboardContract.score;
-
-    /*
-        D10U — Backend-authoritative Sportacular star rating
-
-        playerAnalytics.js owns the Sportacular Score -> stars
-        conversion. The player profile should consume that value
-        rather than independently applying another star scale.
-    */
-    const dashboardStars =
-        analytics?.stars ??
-        player.analytics?.stars ??
-        null;
-
-    const formatDashboardStars = value => {
-
-        const numericStars =
-            Number(value);
-
-        if (!Number.isFinite(numericStars)) {
-            return "☆☆☆☆☆";
-        }
-
-        const boundedStars =
-            Math.max(
-                0,
-                Math.min(5, numericStars)
-            );
-
-        const fullStars =
-            Math.floor(boundedStars);
-
-        const hasHalfStar =
-            boundedStars - fullStars >= 0.5;
-
-        return (
-            "★".repeat(fullStars) +
-            (hasHalfStar ? "½" : "") +
-            "☆".repeat(
-                Math.max(
-                    0,
-                    5 - fullStars - (hasHalfStar ? 1 : 0)
-                )
-            )
-        );
-    };
-
-    const formatDashboardLabel = value => {
-
-        if (
-            value === null ||
-            value === undefined ||
-            value === ""
-        ) {
-            return "-";
-        }
-
-        return String(value)
-            .replace(/_/g, " ")
-            .replace(/\b\w/g, char => char.toUpperCase());
-    };
-
-    const formatSportsbookName = formatProfileBook;
-
-    const dashboardRecommendation =
-        dashboardContract.recommendation;
-
-    const dashboardPropName =
-        formatDashboardLabel(
-            dashboardContract.propName
-        );
-
-    const dashboardSuggestedPlay =
-        dashboardRecommendation !== "-" &&
-        dashboardContract.line !== null &&
-        dashboardContract.line !== undefined &&
-        dashboardContract.line !== ""
-            ? `${formatDashboardLabel(
-                dashboardRecommendation
-            )} ${dashboardContract.line}`
-            : "-";
-
-    const dashboardSportsbook =
-        formatSportsbookName(
-            dashboardContract.sportsbook
-        );
-
-    /*
-        D10V — Sample-size-aware dashboard confidence
-
-        Keep the backend confidence untouched.
-
-        When fewer than 3 games are available, the player profile
-        should not present the top dashboard confidence as fully
-        established while the rest of the profile correctly identifies
-        the statistical sample as Early.
-    */
-    const dashboardSampleSize =
-        getTrendSampleSize(
-            player?.trends?.[0] ?? null
-        );
-
-    const rawDashboardConfidence =
-        dashboardContract.confidence;
-
-    const dashboardConfidence =
-        dashboardSampleSize !== null &&
-        dashboardSampleSize < 3
-            ? "Early"
-            : rawDashboardConfidence;
-
-    console.log("Analytics Dashboard Object");
-    console.log(analytics);
-    console.log("Model Edge:", analytics.modelEdge);
-    console.log("Best Prop:", analytics.bestProp);
-
-    dashboard.innerHTML = profileSummaryTable([
-        ["Sportacular Score", (
-            dashboardScore !== null &&
-            dashboardScore !== undefined &&
-            dashboardScore !== "" &&
-            Number.isFinite(Number(dashboardScore))
-                ? Number(dashboardScore).toFixed(2)
-                : "-"
-        )],
-        ["Rating", formatDashboardStars(dashboardStars)],
-        ["Recommendation", formatDashboardLabel(dashboardRecommendation)],
-        ["Model Edge", formatEdgePercent(modelEdgeValue)],
-        ["Confidence", dashboardConfidence],
-        ["Best Prop", dashboardPropName],
-        ["Suggested Play", dashboardSuggestedPlay],
-        ["Sportsbook", dashboardSportsbook]
-    ]);
-
+function featuredConfidence(prop) {
+    const analytics = prop?.analytics ?? {};
+    const best = player?.analytics?.bestProp ?? {};
+    const raw = prop?.confidenceTier ?? analytics.confidence ?? prop?.confidence ?? best.confidence ?? player?.analytics?.confidence ?? "-";
+    const sample = getTrendSampleSize(player?.trends?.[0] ?? null);
+    if (sample !== null && sample < 3) return "Early";
+    return raw === null || raw === undefined || String(raw).trim() === "" ? "-" : raw;
 }
 
 function renderProps() {
@@ -1732,8 +1468,11 @@ function renderProps() {
             "top-prop-hit-rate":
                 "-",
 
+            "top-prop-rating":
+                featuredRating(player?.analytics?.stars),
+
             "top-prop-confidence":
-                "-",
+                featuredConfidence(null),
 
             "top-prop-recommendation":
                 "No Play"
@@ -1868,10 +1607,11 @@ function renderProps() {
     "top-prop-hit-rate":
         propHitRateFor(topProp),
 
+    "top-prop-rating":
+        featuredRating(player?.analytics?.stars),
+
     "top-prop-confidence":
-        analytics?.confidence ??
-        topProp.confidence ??
-        "-",
+        featuredConfidence(topProp),
 
     "top-prop-recommendation":
         analytics?.recommendation ??
