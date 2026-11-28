@@ -62,24 +62,24 @@ function renderPlayerProfileGuide() {
         <h3 class="guide-panel-title">How to Read This Player Profile</h3>
         <p class="guide-panel-text">Hover over any term below for a quick explanation in plain English.</p>
         <div class="guide-panel-links">
-            ${guideItem("Sportacular Score", "The Sportacular Score row. A 0 to 100 grade for the player's best prop. The page can say a number such as 82.40, or -.")}
+            ${guideItem("Sportacular Score", "The Score column on the featured play. A 0 to 100 grade for the player's best prop. The page can say a number such as 82.40, or -.")}
             ${guideItem("Rating", "The Rating row. Up to five stars. The page can say a mix of ★, ½, and ☆, or ☆☆☆☆☆ when a rating is not available.")}
-            ${guideItem("Recommendation", "The Recommendation row. The page can say Over, Under, or -.")}
-            ${guideItem("Model Edge", "The Model Edge row. The page can say a percent such as 10.0%, or -.")}
-            ${guideItem("Confidence", "The Confidence row on the summary. The page can say Early when fewer than 3 games are available, or Elite, Strong, Solid, or Lean.")}
+            ${guideItem("Recommendation", "The Side column on the featured play. The page can say Over, Under, No Play, or -.")}
+            ${guideItem("Model Edge", "The EV column on the featured play and in All Player Props. The page can say a percent such as 10.0%, or -.")}
             ${guideItem("Best Prop", "The Best Prop row. The name of the prop Sportacular ranks first for this player, or -.")}
             ${guideItem("Suggested Play", "The Suggested Play row. The page can say Over or Under plus the line, such as Over 24.5, or -.")}
-            ${guideItem("Sportsbook", "The Sportsbook row on the featured prop. On the All Player Props table it is labeled Book. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
-            ${guideItem("Line", "The Line row on the featured prop, and the Line column in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
-            ${guideItem("Odds", "The Odds row on the featured prop, and the Odds column in All Player Props. The page can say an American price such as -115 or +120, or -.")}
+            ${guideItem("Sportsbook", "The Book column on the featured play and in All Player Props. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
+            ${guideItem("Line", "The Line column on the featured play and in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
+            ${guideItem("Odds", "The Odds column on the featured play and in All Player Props. The page can say an American price such as -115 or +120, or -.")}
             ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
-            ${guideItem("All Player Props", "The table under the featured prop. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. The last column says Add when the game has not started, and is blank once it has.")}
-            ${guideItem("Prop", "The Prop column in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards.")}
-            ${guideItem("Side", "The Side column in All Player Props. The page can say Over or Under.")}
-            ${guideItem("Score", "The Score column in All Player Props. The same 0 to 100 Sportacular Score as the featured prop. The page can say a number such as 82.40, or -.")}
-            ${guideItem("EV", "The EV column in All Player Props. The same Model Edge percent as the featured prop. The page can say a percent such as 10.0%, or -.")}
-            ${guideItem("Model Probability", "The Model Probability row. The page can say a percent such as 58.0%, or -.")}
-            ${guideItem("Hit Rate", "The Hit Rate row on the featured prop. The page can say a percent such as 70%, or -.")}
+            ${guideItem("Featured Play", "The one-row table at the top of Today's Player Props. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. View Trends jumps to Current Player Trends.")}
+            ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. The last column says Add when the game has not started, and is blank once it has.")}
+            ${guideItem("Prop", "The Prop column on the featured play and in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards. The featured play can also say No Recommended Play.")}
+            ${guideItem("Side", "The Side column on the featured play and in All Player Props. The page can say Over, Under, or No Play.")}
+            ${guideItem("Score", "The Score column on the featured play and in All Player Props. A 0 to 100 Sportacular Score. The page can say a number such as 82.40, or -.")}
+            ${guideItem("EV", "The EV column on the featured play and in All Player Props. The Model Edge percent. The page can say a percent such as 10.0%, or -.")}
+            ${guideItem("Model Probability", "The Model Probability column on the featured play. The page can say a percent such as 58.0%, or -.")}
+            ${guideItem("Hit Rate", "The Hit Rate column on the featured play. The page can say a percent such as 70%, or -.")}
             ${guideItem("Strength", "The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
             ${guideItem("Direction", "The Direction column in Current Player Trends. The page can say Up, Down, or Flat.")}
             ${guideItem("Trend Score", "The Trend Score column in Current Player Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
@@ -1708,6 +1708,9 @@ function renderProps() {
             "top-prop-name":
                 "No Recommended Play",
 
+            "top-prop-player":
+                player?.hero?.name || "-",
+
             "top-prop-score":
                 "-",
 
@@ -1833,7 +1836,11 @@ function renderProps() {
 
     "top-prop-name":
 
-        topProp.displayName,
+        topProp.displayName || topProp.propType || "-",
+
+    "top-prop-player":
+
+        player?.hero?.name || "-",
 
     "top-prop-score":
         Number.isFinite(Number(topProp.sportacularScore ?? analytics?.sportacularScore ?? analytics?.score ?? topProp.score))
