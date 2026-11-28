@@ -1983,6 +1983,30 @@ function propOddsToShow(prop) {
   return formatAmericanOdds(prop.genericOdds || prop.overOdds || prop.underOdds);
 }
 
+function parlayAddLink(href) {
+  return `<a class="table-add-link" href="${href}">Add</a>`;
+}
+
+function parlayOddsQuery(game, rank) {
+  const away = game.awayTeam || "Away";
+  const home = game.homeTeam || "Home";
+  const side = String(rank?.side || "").trim();
+  let sideLabel = side || "—";
+  let line = "—";
+  if (rank?.market === "Total") {
+    const raw = game.totalValue;
+    line = raw === undefined || raw === null || String(raw).trim() === "" ? "—" : String(raw);
+  } else if (rank?.market === "Spread") {
+    const awaySide = side === "Away";
+    sideLabel = (awaySide ? game.awayTeam : game.homeTeam) || "—";
+    const raw = awaySide ? game.spreadAwayValue : game.spreadHomeValue;
+    line = raw === undefined || raw === null || String(raw).trim() === "" ? "—" : String(raw);
+  } else if (rank?.market === "Moneyline") {
+    sideLabel = (side === "Away" ? game.awayTeam : game.homeTeam) || "—";
+  }
+  return `${away} at ${home} ${rank?.market || ""} ${sideLabel} ${line} ${displayBook(game.vendor)}`.replace(/\s+/g, " ").trim();
+}
+
 function oddsBoardRow(game, rank, league) {
   const parts = oddsSideParts(game, rank);
   const status = game.scheduleStatus ? ` · ${slateOddsText(statusLabel(game.scheduleStatus))}` : "";
@@ -1995,6 +2019,7 @@ function oddsBoardRow(game, rank, league) {
       <td>${slateOddsText(parts.odds)}</td>
       <td>${formatSportacularScore(rank.sportacularScore)}</td>
       <td>${slateOddsText(displayBook(game.vendor))}</td>
+      <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(parlayOddsQuery(game, rank))}`)}</td>
     </tr>
   `;
 }
@@ -2024,6 +2049,7 @@ function oddsBoardTable(games, tierName, league) {
             <th>Odds</th>
             <th>Score</th>
             <th>Book</th>
+            <th>Add</th>
           </tr>
         </thead>
         <tbody>${rows.map(({ game, rank }) => oddsBoardRow(game, rank, league)).join("")}</tbody>
@@ -2217,9 +2243,12 @@ function createPropCard(prop) {
   const playerTitle = prop.playerId && prop.league
     ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${slateOddsText(fullName)}</a>`
     : slateOddsText(fullName);
-  const parlayLink = prop.playerId && !gameHasStarted(prop.scheduleStatus)
-    ? `<a class="card-link" href="parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(`${fullName} ${prop.propType || ""} ${prop.lineValue || ""} ${prop.bestSide || ""}`.trim())}">Add</a>`
-    : "";
+  const shownLine = String(prop.lineValue || "").trim() || "—";
+  const side = prop.bestSide || prop.betType || "";
+  const parlayQuery = `${fullName} ${prop.propType || "Prop"} ${shownLine} ${side} ${displayBook(prop.vendor)}`.replace(/\s+/g, " ").trim();
+  const parlayLink = gameHasStarted(prop.scheduleStatus)
+    ? ""
+    : parlayAddLink(`parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(parlayQuery)}`);
   const matchup = prop.awayTeam && prop.homeTeam
     ? matchupLinks(prop.league, prop.awayTeam, prop.homeTeam)
     : "—";
@@ -2265,7 +2294,7 @@ function propsBoardTable(props) {
             <th>Risk</th>
             <th>Hit Rate</th>
             <th>Model Probability</th>
-            <th></th>
+            <th>Add</th>
           </tr>
         </thead>
         <tbody>${props.map(createPropCard).join("")}</tbody>
