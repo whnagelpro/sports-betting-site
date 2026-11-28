@@ -2107,63 +2107,70 @@ function createPropCard(prop) {
       ? formatProbability(prop.bestModelProbability)
       : formatProbability(prop.impliedProbability);
   const betTypeLower = (prop.betType || "").toLowerCase();
-
   let oddsToShow = "N/A";
-
-  if (betTypeLower.includes("over")) {
-    oddsToShow = formatAmericanOdds(prop.overOdds || prop.genericOdds);
-  } else if (betTypeLower.includes("under")) {
-    oddsToShow = formatAmericanOdds(prop.underOdds || prop.genericOdds);
-  } else {
-    oddsToShow = formatAmericanOdds(prop.genericOdds || prop.overOdds || prop.underOdds);
-  }
+  if (betTypeLower.includes("over")) oddsToShow = formatAmericanOdds(prop.overOdds || prop.genericOdds);
+  else if (betTypeLower.includes("under")) oddsToShow = formatAmericanOdds(prop.underOdds || prop.genericOdds);
+  else oddsToShow = formatAmericanOdds(prop.genericOdds || prop.overOdds || prop.underOdds);
 
   const fullName = getPropFullName(prop);
   const confidenceText = prop.confidenceTier || (Number.isFinite(prop.modelConfidence) ? prop.modelConfidence.toFixed(1) : "—");
   const playerTitle = prop.playerId && prop.league
-    ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${fullName}</a>`
-    : fullName;
+    ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${slateOddsText(fullName)}</a>`
+    : slateOddsText(fullName);
   const parlayLink = prop.playerId && !gameHasStarted(prop.scheduleStatus)
-    ? `<a class="card-link" href="parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(`${fullName} ${prop.propType || ""} ${prop.lineValue || ""} ${prop.bestSide || ""}`.trim())}">Add to parlay</a>`
+    ? `<a class="card-link" href="parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(`${fullName} ${prop.propType || ""} ${prop.lineValue || ""} ${prop.bestSide || ""}`.trim())}">Add</a>`
     : "";
+  const matchup = prop.awayTeam && prop.homeTeam
+    ? matchupLinks(prop.league, prop.awayTeam, prop.homeTeam)
+    : "—";
+  const status = prop.scheduleStatus ? ` · ${slateOddsText(statusLabel(prop.scheduleStatus))}` : "";
 
   return `
-    <article class="prop-card">
-      <div class="prop-card-header">
-        <div>
-          <h3>${playerTitle} — ${formatPropTypeLabel(prop.propType)}</h3>
-          <p class="prop-meta">${prop.awayTeam && prop.homeTeam ? `${matchupLinks(prop.league, prop.awayTeam, prop.homeTeam)} | ` : ""}${displayBook(prop.vendor)} | ${prop.gameDate || "Today"}${prop.scheduleStatus ? ` | ${statusLabel(prop.scheduleStatus)}` : ""}</p>
-        </div>
-        <div class="bet-card-analytics">
-          <table class="odds-table odds-summary-table">
-            <tbody>
-              <tr><th scope="row">Best Side</th><td>${prop.bestSide || prop.betType || "—"}</td></tr>
-              <tr><th scope="row">Sportacular Score</th><td>${formatSportacularScore(prop.sportacularScore)}</td></tr>
-              <tr><th scope="row">Confidence</th><td>${confidenceText}</td></tr>
-              <tr><th scope="row">Risk</th><td>${prop.riskTier || "—"}</td></tr>
-              <tr><th scope="row">Hit Rate</th><td>${prop.lineHitRate || "—"}</td></tr>
-              <tr><th scope="row">EV</th><td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td></tr>
-            </tbody>
-          </table>
-          ${parlayLink}
-        </div>
-      </div>
-      <div class="odds-table-wrap">
-        <table class="odds-table">
-          <thead>
-            <tr><th>Bet Type</th><th>Line</th><th>Odds</th><th>Model Probability</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>${prop.betType || "—"}</td>
-              <td>${formatLineValue(prop.lineValue)}</td>
-              <td>${oddsToShow}</td>
-              <td>${probabilityText}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </article>
+    <tr>
+      <td>${playerTitle}</td>
+      <td>${slateOddsText(formatPropTypeLabel(prop.propType))}</td>
+      <td>${matchup}${status}</td>
+      <td>${slateOddsText(prop.bestSide || prop.betType || "—")}</td>
+      <td>${slateOddsText(formatLineValue(prop.lineValue))}</td>
+      <td>${slateOddsText(oddsToShow)}</td>
+      <td>${formatSportacularScore(prop.sportacularScore)}</td>
+      <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
+      <td>${slateOddsText(displayBook(prop.vendor))}</td>
+      <td>${slateOddsText(confidenceText)}</td>
+      <td>${slateOddsText(prop.riskTier || "—")}</td>
+      <td>${slateOddsText(prop.lineHitRate || "—")}</td>
+      <td>${slateOddsText(probabilityText)}</td>
+      <td>${parlayLink}</td>
+    </tr>
+  `;
+}
+
+function propsBoardTable(props) {
+  if (!props.length) return "";
+  return `
+    <div class="odds-table-wrap">
+      <table class="odds-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Prop</th>
+            <th>Matchup</th>
+            <th>Side</th>
+            <th>Line</th>
+            <th>Odds</th>
+            <th>Score</th>
+            <th>EV</th>
+            <th>Book</th>
+            <th>Confidence</th>
+            <th>Risk</th>
+            <th>Hit Rate</th>
+            <th>Model Probability</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>${props.map(createPropCard).join("")}</tbody>
+      </table>
+    </div>
   `;
 }
 
@@ -3070,8 +3077,8 @@ if (visibleCount === 0) {
 }
 
 container.innerHTML = `
-  ${marketGroupHTML("Live", groups.live.map(createPropCard).join(""))}
-  ${marketGroupHTML("Upcoming", groups.upcoming.map(createPropCard).join(""))}
+  ${marketGroupHTML("Live", propsBoardTable(groups.live))}
+  ${marketGroupHTML("Upcoming", propsBoardTable(groups.upcoming))}
   ${
     hiddenPropsCount > 0
       ? `
