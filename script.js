@@ -4344,6 +4344,9 @@ function renderTeamProfileGuide(league) {
   const notes = league === "mlb"
     ? "Balanced team profile., Offense carrying the team., or a pitching note."
     : "Balanced team profile., Offense carrying the team., or Defense carrying the team.";
+  const record = league === "nhl"
+    ? "The Record row and the Record column. Wins, losses, and overtime or shootout losses from this season's game log. An overtime or shootout loss counts as half a win. The page can say 12-6, or 10-8-2 when there is an overtime or shootout loss. A missing record says --."
+    : "The Record row and the Record column. Wins and losses from this season's game log. A tie counts as half a win and is shown as a third number. The page can say 12-6, or 10-8-1 when there is a tie. A missing record says --.";
   slot.dataset.ready = "1";
   slot.innerHTML = `<div class="guide-panel profile-guide">
     <h3 class="guide-panel-title">How to Read This Team Profile</h3>
@@ -4352,7 +4355,14 @@ function renderTeamProfileGuide(league) {
       ${guideItem("League Rank", "The League Rank row in the ratings table. The page can say a place such as #4, or --.")}
       ${guideItem("Rank Score", "The Rank Score row. A 0 to 100 number for where the team sits in the league, or --.")}
       ${guideItem("Ratings", `The ratings table. Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
-      ${guideItem("Record", "The Record row and the Record column. Wins, losses, and ties from this season's game log, such as 12-6 or 10-8-1. A missing record says --.")}
+      ${guideItem("Record", record)}
+      ${guideItem("Slate Game Odds", "The table under the team name. It lists the markets Sportacular would play for this team's open game. If the team has no open game, the page says: This team does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
+      ${guideItem("Market", "The Market column in Slate Game Odds. The page can say Total, Spread, or Moneyline.")}
+      ${guideItem("Side", "The Side column in Slate Game Odds. A total can say Over or Under. A spread or moneyline says the team name.")}
+      ${guideItem("Line", "The Line column in Slate Game Odds. The page can say a number such as 224.5 or -3.5. A moneyline says —. A missing line says N/A.")}
+      ${guideItem("Odds", "The Odds column in Slate Game Odds. The American price for that side. The page can say a price such as -110 or +150, or N/A.")}
+      ${guideItem("Score", "The Score column in Slate Game Odds. The 0 to 100 Sportacular Score for that market. The page can say a number such as 82.4, or —.")}
+      ${guideItem("Book", "The Book column in Slate Game Odds. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
       ${guideItem("Rating Tier", "The Rating Tier row. The page can say Elite, Strong, Average, Below Average, Weak, or --.")}
       ${guideItem("Rating Notes", `The Rating Notes row. The page can say ${notes}`)}
       ${guideItem("Season Snapshot", "The season table under the ratings. Team is what the team produced. Opponents is what the other team did in those same games. Use the View menu for Season totals or Per game. Open either section to see its table. A missing number says --.")}
