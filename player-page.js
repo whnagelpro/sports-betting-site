@@ -1895,151 +1895,58 @@ function renderProps() {
         return;
     }
 
-    visibleProps.forEach(prop => {
-
-        const analytics =
-            prop.analytics ?? {};
-
-        const recommendation =
-            String(
-                analytics.recommendation ??
-                prop.recommendation ??
-                prop.bestSide ??
-                "No Play"
-            )
-                .trim();
-
-        const normalizedRecommendation =
-            recommendation.toLowerCase();
-
-        const isActionable =
-            normalizedRecommendation === "over" ||
-            normalizedRecommendation === "under";
-
-        const hasValue = value =>
-            value !== null &&
-            value !== undefined &&
-            value !== "";
-
-        const toFiniteNumber = value => {
-
-            if (!hasValue(value)) {
-                return null;
-            }
-
-            const number = Number(value);
-
-            return Number.isFinite(number)
-                ? number
-                : null;
-        };
-
-        const displayOdds =
-            isActionable && hasValue(prop.odds)
-                ? prop.odds
-                : "-";
-
-        const probabilityValue =
-            prop.bestModelProbability ??
-            analytics.probability ??
-            prop.probability ??
-            null;
-
-        const displayProbability =
-            isActionable
-                ? formatProbability(probabilityValue)
-                : "-";
-
-        const modelEdgeValue =
-            prop.sportacularEdge ??
-            analytics.modelEdge ??
-            prop.modelEdge ??
-            null;
-
-        const numericModelEdge =
-            toFiniteNumber(modelEdgeValue);
-
-        const displayModelEdge =
-            isActionable
-                ? formatEdgePercent(modelEdgeValue)
-                : "-";
-
-        const displayConfidence =
-            isActionable
-                ? (
-                    prop.confidenceTier ??
-                    analytics.confidence ??
-                    prop.confidence ??
-                    "-"
-                )
-                : "-";
-
-        const scoreValue =
-            prop.sportacularScore ??
-            analytics.sportacularScore ??
-            analytics.score ??
-            prop.score ??
-            null;
-
-        const numericScore =
-            toFiniteNumber(scoreValue);
-
-        const displayScore =
-            isActionable &&
-            numericScore !== null
-                ? numericScore.toFixed(2)
-                : "-";
-
-        const card =
-            document.createElement("article");
-
-        card.className =
-            "prop-card";
-
-        const propTitle = prop.displayName || prop.propType || "Prop";
-        const propLine = (
-            prop.line !== null &&
-            prop.line !== undefined &&
-            prop.line !== ""
-        ) ? prop.line : "-";
-
-        card.innerHTML = `
-
-        <div class="prop-card-header">
-
-            <div>
-
-                <h3>${propTitle}</h3>
-
-                <div class="prop-subtitle">
-
-                    ${formatProfileBook(prop.sportsbook)}
-
-                </div>
-
-            </div>
-
-        </div>
-
-        ${profileSummaryTable([
-            ["Sportacular Score", displayScore],
-            ["Recommendation", recommendation],
-            ["Line", propLine],
-            ["Odds", displayOdds],
-            ["Model Edge", displayModelEdge],
-            ["Confidence", displayConfidence],
-            ["Hit Rate", propHitRateFor(prop)],
-            ["Model Probability", displayProbability]
-        ])}
-
-        ${playerGameHasStarted ? "" : `<a class="card-link" href="parlay.html?league=${encodeURIComponent(currentLeague)}&board=props&q=${encodeURIComponent(`${player.hero?.name || ""} ${prop.propType || prop.displayName || ""} ${prop.line ?? ""} ${recommendation}`.trim())}">Add to parlay</a>`}
-
+    const rows = visibleProps.map((prop) => {
+        const analytics = prop.analytics ?? {};
+        const recommendation = String(
+            analytics.recommendation ??
+            prop.recommendation ??
+            prop.bestSide ??
+            "No Play"
+        ).trim();
+        const hasValue = (value) => value !== null && value !== undefined && value !== "";
+        const scoreNumber = hasValue(prop.sportacularScore ?? analytics.sportacularScore ?? analytics.score ?? prop.score)
+            ? Number(prop.sportacularScore ?? analytics.sportacularScore ?? analytics.score ?? prop.score)
+            : null;
+        const score = Number.isFinite(scoreNumber) ? scoreNumber.toFixed(2) : "-";
+        const line = hasValue(prop.line) ? prop.line : "-";
+        const odds = hasValue(prop.odds) ? prop.odds : "-";
+        const edge = formatEdgePercent(prop.sportacularEdge ?? analytics.modelEdge ?? prop.modelEdge);
+        const parlay = playerGameHasStarted
+            ? ""
+            : `<a class="card-link" href="parlay.html?league=${encodeURIComponent(currentLeague)}&board=props&q=${encodeURIComponent(`${player.hero?.name || ""} ${prop.propType || prop.displayName || ""} ${prop.line ?? ""} ${recommendation}`.trim())}">Add</a>`;
+        return `
+            <tr>
+                <td>${prop.displayName || prop.propType || "Prop"}</td>
+                <td>${recommendation}</td>
+                <td>${line}</td>
+                <td>${odds}</td>
+                <td>${score}</td>
+                <td>${edge}</td>
+                <td>${formatProfileBook(prop.sportsbook)}</td>
+                <td>${parlay}</td>
+            </tr>
         `;
+    }).join("");
 
-        grid.appendChild(card);
-
-    });
-
+    grid.innerHTML = `
+        <div class="odds-table-wrap">
+            <table class="odds-table">
+                <thead>
+                    <tr>
+                        <th>Prop</th>
+                        <th>Side</th>
+                        <th>Line</th>
+                        <th>Odds</th>
+                        <th>Score</th>
+                        <th>EV</th>
+                        <th>Book</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+    `;
 }
 
 function getTrendVisualState(trend) {
