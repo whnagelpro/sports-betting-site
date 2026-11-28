@@ -3297,25 +3297,46 @@ function getRiskClass(riskTier) {
 }
 
 async function renderHomeSpotlights() {
+  const oddsContainer = document.getElementById("home-featured-odds");
+  const propsContainer = document.getElementById("home-featured-props");
+  if (!oddsContainer || !propsContainer) return;
+
+  const oddsTable = (rows) => `
+    <table class="odds-table">
+      <thead>
+        <tr>
+          <th>League</th>
+          <th>Game</th>
+          <th>Bet</th>
+          <th>Score</th>
+          <th>EV</th>
+          <th>Book</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+  const propsTable = (rows) => `
+    <table class="odds-table">
+      <thead>
+        <tr>
+          <th>League</th>
+          <th>Player</th>
+          <th>Bet</th>
+          <th>Line</th>
+          <th>Score</th>
+          <th>EV</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+
   try {
-    /*
-     * Resolve the current authenticated tier before applying
-     * homepage Top Bet visibility rules.
-     *
-     * index.html calls renderHomeSpotlights() immediately after
-     * script.js loads, so CURRENT_USER_TIER may still contain its
-     * default value until the Supabase session/profile has finished
-     * loading.
-     */
     await updateSessionStatus();
 
-    const currentTier =
-      CURRENT_USER_TIER || "Rookie";
-
-    const currentRules =
-      TIER_RULES[currentTier] ||
-      TIER_RULES.Rookie;
-
+    const currentTier = CURRENT_USER_TIER || "Rookie";
+    const currentRules = TIER_RULES[currentTier] || TIER_RULES.Rookie;
     const [
       nbaGames,
       nhlGames,
@@ -3330,174 +3351,74 @@ async function renderHomeSpotlights() {
       fetchLeagueGames(NHL_CSV_URL).catch(() => []),
       fetchLeagueGames(MLB_CSV_URL).catch(() => []),
       fetchLeagueGames(NFL_CSV_URL).catch(() => []),
-
       fetchHomepageProps("nba").catch(() => []),
       fetchHomepageProps("nhl").catch(() => []),
       fetchHomepageProps("mlb").catch(() => []),
       fetchHomepageProps("nfl").catch(() => [])
     ]);
 
-    const topNBAGame = topGameByScore(nbaGames);
-    const topNHLGame = topGameByScore(nhlGames);
-    const topMLBGame = topGameByScore(mlbGames);
-    const topNFLGame = topGameByScore(nflGames);
+    const featured = [
+      ["nba", "NBA", topGameByScore(nbaGames), topPropByScore(nbaProps)],
+      ["nhl", "NHL", topGameByScore(nhlGames), topPropByScore(nhlProps)],
+      ["mlb", "MLB", topGameByScore(mlbGames), topPropByScore(mlbProps)],
+      ["nfl", "NFL", topGameByScore(nflGames), topPropByScore(nflProps)]
+    ];
 
-    const topNBAProp = topPropByScore(nbaProps);
-    const topNHLProp = topPropByScore(nhlProps);
-    const topMLBProp = topPropByScore(mlbProps);
-    const topNFLProp = topPropByScore(nflProps);
+    const oddsRow = (league, label, game) => {
+      const leagueCell = `<a class="home-league-link" href="${league}-odds.html">${label}</a>`;
+      if (!currentRules.showTopBet) {
+        return `
+          <tr>
+            <td>${leagueCell}</td>
+            <td colspan="4">Unlock with Hall-of-Famer or Legend.</td>
+            <td><a class="home-league-link" href="pricing.html" data-upgrade-analytics="true" data-upgrade-feature="top_bet" data-upgrade-league="${label}" data-upgrade-required-tier="Hall-of-Famer">Compare Plans</a></td>
+          </tr>
+        `;
+      }
+      if (!game) {
+        return `<tr><td>${leagueCell}</td><td colspan="5">No top game right now.</td></tr>`;
+      }
+      const rank = [...game.rankings].sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1))[0];
+      return `
+        <tr>
+          <td>${leagueCell}</td>
+          <td>${matchupLinks(league, game.awayTeam, game.homeTeam)}</td>
+          <td>${rank?.bet || "—"}</td>
+          <td>${formatSportacularScore(rank?.sportacularScore)}</td>
+          <td class="${getEVClass(rank?.ev)}">${formatEV(rank?.ev)}</td>
+          <td>${displayBook(game.vendor)}</td>
+        </tr>
+      `;
+    };
 
-    if (currentRules.showTopBet && topNBAGame) {
-      const bestRank = [...topNBAGame.rankings]
-        .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1))[0];
+    const propRow = (league, label, prop) => {
+      const leagueCell = `<a class="home-league-link" href="${league}-props.html">${label}</a>`;
+      if (!prop) {
+        return `<tr><td>${leagueCell}</td><td colspan="5">No top prop right now.</td></tr>`;
+      }
+      const name = getPropFullName(prop);
+      const player = prop.playerId
+        ? `<a class="player-link" href="player.html?league=${encodeURIComponent(league)}&id=${encodeURIComponent(prop.playerId)}">${name}</a>`
+        : name;
+      return `
+        <tr>
+          <td>${leagueCell}</td>
+          <td>${player}</td>
+          <td>${prop.betType || "—"} ${formatPropTypeLabel(prop.propType)}</td>
+          <td>${formatLineValue(prop.lineValue)}</td>
+          <td>${formatSportacularScore(prop.sportacularScore)}</td>
+          <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
+        </tr>
+      `;
+    };
 
-      renderHomeSpotlightCard(
-        "home-top-nba-bet",
-        homeGameCard("nba", topNBAGame, bestRank)
-      );
-    } else {
-      renderHomeTopBetLockedState(
-        "home-top-nba-bet"
-      );
-    }
-
-    if (topNBAProp) {
-      renderHomeSpotlightCard(
-        "home-top-nba-prop",
-        homePropCard("nba", topNBAProp)
-      );
-    } else {
-      renderHomeSpotlightCard(
-        "home-top-nba-prop",
-        null
-      );
-    }
-
-    if (currentRules.showTopBet && topNHLGame) {
-      const bestRank = [...topNHLGame.rankings]
-        .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1))[0];
-
-      renderHomeSpotlightCard(
-        "home-top-nhl-bet",
-        homeGameCard("nhl", topNHLGame, bestRank)
-      );
-    } else {
-      renderHomeTopBetLockedState(
-        "home-top-nhl-bet"
-      );
-    }
-
-    if (topNHLProp) {
-      renderHomeSpotlightCard(
-        "home-top-nhl-prop",
-        homePropCard("nhl", topNHLProp)
-      );
-    } else {
-      renderHomeSpotlightCard(
-        "home-top-nhl-prop",
-        null
-      );
-    }
-
-    if (currentRules.showTopBet && topMLBGame) {
-      const bestRank = [...topMLBGame.rankings]
-        .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1))[0];
-
-      renderHomeSpotlightCard(
-        "home-top-mlb-bet",
-        homeGameCard("mlb", topMLBGame, bestRank)
-      );
-    } else {
-      renderHomeTopBetLockedState(
-        "home-top-mlb-bet"
-      );
-    }
-
-    if (topMLBProp) {
-      renderHomeSpotlightCard(
-        "home-top-mlb-prop",
-        homePropCard("mlb", topMLBProp)
-      );
-    } else {
-      renderHomeSpotlightCard(
-        "home-top-mlb-prop",
-        null
-      );
-    }
-
-    if (currentRules.showTopBet && topNFLGame) {
-      const bestRank = [...topNFLGame.rankings]
-        .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1))[0];
-
-      renderHomeSpotlightCard(
-        "home-top-nfl-bet",
-        homeGameCard("nfl", topNFLGame, bestRank)
-      );
-    } else {
-      renderHomeTopBetLockedState(
-        "home-top-nfl-bet"
-      );
-    }
-
-    if (topNFLProp) {
-      renderHomeSpotlightCard(
-        "home-top-nfl-prop",
-        homePropCard("nfl", topNFLProp)
-      );
-    } else {
-      renderHomeSpotlightCard(
-        "home-top-nfl-prop",
-        null
-      );
-    }
-
+    oddsContainer.innerHTML = oddsTable(featured.map(([league, label, game]) => oddsRow(league, label, game)).join(""));
+    propsContainer.innerHTML = propsTable(featured.map(([league, label, , prop]) => propRow(league, label, prop)).join(""));
     updateHomeLastUpdated();
   } catch (error) {
-    console.error(
-      "Home spotlight render error:",
-      error
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-nba-bet",
-      null
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-nba-prop",
-      null
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-nhl-bet",
-      null
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-nhl-prop",
-      null
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-mlb-bet",
-      null
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-mlb-prop",
-      null
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-nfl-bet",
-      null
-    );
-
-    renderHomeSpotlightCard(
-      "home-top-nfl-prop",
-      null
-    );
-
+    console.error("Home spotlight render error:", error);
+    oddsContainer.innerHTML = `<p class="player-directory-message">Unable to load top games right now.</p>`;
+    propsContainer.innerHTML = `<p class="player-directory-message">Unable to load top props right now.</p>`;
     updateHomeLastUpdated();
   }
 }

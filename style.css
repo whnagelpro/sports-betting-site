@@ -1174,6 +1174,26 @@ input.sportsbook-select {
   margin-bottom: 12px;
 }
 
+.home-featured .leaderboard-group:first-child {
+  margin-top: 0;
+}
+
+.home-featured .home-league-link,
+.home-featured .player-link,
+.home-featured .home-league-link:visited,
+.home-featured .player-link:visited,
+.home-featured .home-league-link:active,
+.home-featured .player-link:active {
+  color: #4ea3ff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-featured .home-league-link:hover,
+.home-featured .player-link:hover {
+  text-decoration: underline;
+}
+
 .market-hub-grid,
 .spotlight-grid {
   display: grid;
