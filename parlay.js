@@ -441,7 +441,13 @@ async function findLegs() {
     });
     const legs = openRows.flatMap(row => board === "odds" ? oddsLegsFromRow(row, league) : propLegsFromRow(row, league));
     const matches = legs.filter(leg => !query || leg.label.toLowerCase().includes(query)).slice(0, 24);
-    status.textContent = matches.length ? `${matches.length} legs ready.` : "No upcoming legs matched. Games that have already started stay off the parlay.";
+    if (matches.length === 1) {
+      const already = parlayLegs.some(existing => existing.key === matches[0].key);
+      addLeg(matches[0]);
+      status.textContent = already ? "Already on the slip." : "Added to the slip.";
+      return;
+    }
+    status.textContent = matches.length ? `${matches.length} legs ready. Choose one to add.` : "No upcoming legs matched. Games that have already started stay off the parlay.";
     results.innerHTML = matches.length ? `
       <div class="odds-table-wrap">
         <table class="odds-table">
