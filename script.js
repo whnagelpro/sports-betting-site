@@ -1071,7 +1071,8 @@ function renderLeaderboard(containerId, games, tierName = "Rookie", league = "nb
       ...rank,
       gameLabel: matchupLinks(league, game.awayTeam, game.homeTeam),
       vendor: game.vendor,
-      scheduleStatus: game.scheduleStatus
+      scheduleStatus: game.scheduleStatus,
+      sourceGame: game
     }))
   );
 
@@ -1093,23 +1094,32 @@ function renderLeaderboard(containerId, games, tierName = "Rookie", league = "nb
             <tr>
               <th>#</th>
               <th>Game</th>
-              <th>Bet</th>
+              <th>Market</th>
+              <th>Side</th>
+              <th>Line</th>
+              <th>Odds</th>
               <th>Score</th>
               <th>EV</th>
               <th>Book</th>
             </tr>
           </thead>
           <tbody>
-            ${items.map((item, index) => `
+            ${items.map((item, index) => {
+              const parts = oddsSideParts(item.sourceGame, item);
+              return `
               <tr>
                 <td>${index + 1}</td>
                 <td>${item.gameLabel}</td>
-                <td>${item.bet || "—"}</td>
+                <td>${slateOddsText(item.market || "—")}</td>
+                <td>${slateOddsText(parts.sideLabel)}</td>
+                <td>${slateOddsText(parts.line)}</td>
+                <td>${slateOddsText(parts.odds)}</td>
                 <td>${formatSportacularScore(item.sportacularScore)}</td>
                 <td class="${getEVClass(item.ev)}">${formatEV(item.ev)}</td>
                 <td>${displayBook(item.vendor)}</td>
               </tr>
-            `).join("")}
+            `;
+            }).join("")}
           </tbody>
         </table>
       </div>
@@ -1145,8 +1155,10 @@ function renderPropsLeaderboard(containerId, props, limit = 5) {
               <tr>
                 <th>#</th>
                 <th>Player</th>
-                <th>Bet</th>
+                <th>Prop</th>
+                <th>Side</th>
                 <th>Line</th>
+                <th>Odds</th>
                 <th>Score</th>
                 <th>EV</th>
                 <th>Book</th>
@@ -1162,8 +1174,10 @@ function renderPropsLeaderboard(containerId, props, limit = 5) {
                   <tr>
                     <td>${index + 1}</td>
                     <td>${playerCell}</td>
-                    <td>${prop.betType || "—"} ${formatPropTypeLabel(prop.propType)}</td>
+                    <td>${slateOddsText(formatPropTypeLabel(prop.propType))}</td>
+                    <td>${slateOddsText(prop.bestSide || prop.betType || "—")}</td>
                     <td>${formatLineValue(prop.lineValue)}</td>
+                    <td>${propOddsToShow(prop)}</td>
                     <td>${formatSportacularScore(prop.sportacularScore)}</td>
                     <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
                     <td>${displayBook(prop.vendor)}</td>
@@ -1933,32 +1947,52 @@ function buildNFLPropsFromRows(rows) {
   return consolidatedProps;
 }
 
-function oddsBoardRow(game, rank, league) {
-  const side = String(rank.side || "").trim();
-  let line = "—";
-  let odds = "N/A";
-  let sideLabel = side;
+function oddsSideParts(game, rank) {
+  const side = String(rank?.side || "").trim();
+  if (!game || !rank) return { sideLabel: "—", line: "—", odds: "N/A" };
   if (rank.market === "Total") {
-    line = formatLineValue(game.totalValue);
-    odds = formatAmericanOdds(side === "Under" ? game.totalUnderOdds : game.totalOverOdds);
-  } else if (rank.market === "Spread") {
-    const away = side === "Away";
-    line = formatLineValue(away ? game.spreadAwayValue : game.spreadHomeValue);
-    odds = formatAmericanOdds(away ? game.spreadAwayOdds : game.spreadHomeOdds);
-    sideLabel = away ? game.awayTeam : game.homeTeam;
-  } else if (rank.market === "Moneyline") {
-    const away = side === "Away";
-    odds = formatAmericanOdds(away ? game.moneylineAwayOdds : game.moneylineHomeOdds);
-    sideLabel = away ? game.awayTeam : game.homeTeam;
+    return {
+      sideLabel: side || "—",
+      line: formatLineValue(game.totalValue),
+      odds: formatAmericanOdds(side === "Under" ? game.totalUnderOdds : game.totalOverOdds)
+    };
   }
+  if (rank.market === "Spread") {
+    const away = side === "Away";
+    return {
+      sideLabel: (away ? game.awayTeam : game.homeTeam) || "—",
+      line: formatLineValue(away ? game.spreadAwayValue : game.spreadHomeValue),
+      odds: formatAmericanOdds(away ? game.spreadAwayOdds : game.spreadHomeOdds)
+    };
+  }
+  if (rank.market === "Moneyline") {
+    const away = side === "Away";
+    return {
+      sideLabel: (away ? game.awayTeam : game.homeTeam) || "—",
+      line: "—",
+      odds: formatAmericanOdds(away ? game.moneylineAwayOdds : game.moneylineHomeOdds)
+    };
+  }
+  return { sideLabel: side || "—", line: "—", odds: "N/A" };
+}
+
+function propOddsToShow(prop) {
+  const betTypeLower = (prop?.betType || "").toLowerCase();
+  if (betTypeLower.includes("over")) return formatAmericanOdds(prop.overOdds || prop.genericOdds);
+  if (betTypeLower.includes("under")) return formatAmericanOdds(prop.underOdds || prop.genericOdds);
+  return formatAmericanOdds(prop.genericOdds || prop.overOdds || prop.underOdds);
+}
+
+function oddsBoardRow(game, rank, league) {
+  const parts = oddsSideParts(game, rank);
   const status = game.scheduleStatus ? ` · ${slateOddsText(statusLabel(game.scheduleStatus))}` : "";
   return `
     <tr>
       <td>${matchupLinks(league, game.awayTeam, game.homeTeam)}${status}</td>
       <td>${slateOddsText(rank.market || "—")}</td>
-      <td>${slateOddsText(sideLabel || "—")}</td>
-      <td>${slateOddsText(line)}</td>
-      <td>${slateOddsText(odds)}</td>
+      <td>${slateOddsText(parts.sideLabel)}</td>
+      <td>${slateOddsText(parts.line)}</td>
+      <td>${slateOddsText(parts.odds)}</td>
       <td>${formatSportacularScore(rank.sportacularScore)}</td>
       <td>${slateOddsText(displayBook(game.vendor))}</td>
     </tr>
@@ -3388,7 +3422,10 @@ async function renderHomeSpotlights() {
         <tr>
           <th>League</th>
           <th>Game</th>
-          <th>Bet</th>
+          <th>Market</th>
+          <th>Side</th>
+          <th>Line</th>
+          <th>Odds</th>
           <th>Score</th>
           <th>EV</th>
           <th>Book</th>
@@ -3403,8 +3440,10 @@ async function renderHomeSpotlights() {
         <tr>
           <th>League</th>
           <th>Player</th>
-          <th>Bet</th>
+          <th>Prop</th>
+          <th>Side</th>
           <th>Line</th>
+          <th>Odds</th>
           <th>Score</th>
           <th>EV</th>
           <th>Book</th>
@@ -3452,20 +3491,24 @@ async function renderHomeSpotlights() {
         return `
           <tr>
             <td>${leagueCell}</td>
-            <td colspan="4">Unlock with Hall-of-Famer or Legend.</td>
+            <td colspan="7">Unlock with Hall-of-Famer or Legend.</td>
             <td><a class="home-league-link" href="pricing.html" data-upgrade-analytics="true" data-upgrade-feature="top_bet" data-upgrade-league="${label}" data-upgrade-required-tier="Hall-of-Famer">Compare Plans</a></td>
           </tr>
         `;
       }
       if (!game) {
-        return `<tr><td>${leagueCell}</td><td colspan="5">No top game right now.</td></tr>`;
+        return `<tr><td>${leagueCell}</td><td colspan="8">No top game right now.</td></tr>`;
       }
       const rank = [...game.rankings].sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1))[0];
+      const parts = oddsSideParts(game, rank);
       return `
         <tr>
           <td>${leagueCell}</td>
           <td>${matchupLinks(league, game.awayTeam, game.homeTeam)}</td>
-          <td>${rank?.bet || "—"}</td>
+          <td>${slateOddsText(rank?.market || "—")}</td>
+          <td>${slateOddsText(parts.sideLabel)}</td>
+          <td>${slateOddsText(parts.line)}</td>
+          <td>${slateOddsText(parts.odds)}</td>
           <td>${formatSportacularScore(rank?.sportacularScore)}</td>
           <td class="${getEVClass(rank?.ev)}">${formatEV(rank?.ev)}</td>
           <td>${displayBook(game.vendor)}</td>
@@ -3476,7 +3519,7 @@ async function renderHomeSpotlights() {
     const propRow = (league, label, prop) => {
       const leagueCell = `<a class="home-league-link" href="${league}-props.html">${label}</a>`;
       if (!prop) {
-        return `<tr><td>${leagueCell}</td><td colspan="6">No top prop right now.</td></tr>`;
+        return `<tr><td>${leagueCell}</td><td colspan="8">No top prop right now.</td></tr>`;
       }
       const name = getPropFullName(prop);
       const player = prop.playerId
@@ -3486,8 +3529,10 @@ async function renderHomeSpotlights() {
         <tr>
           <td>${leagueCell}</td>
           <td>${player}</td>
-          <td>${prop.betType || "—"} ${formatPropTypeLabel(prop.propType)}</td>
+          <td>${slateOddsText(formatPropTypeLabel(prop.propType))}</td>
+          <td>${slateOddsText(prop.bestSide || prop.betType || "—")}</td>
           <td>${formatLineValue(prop.lineValue)}</td>
+          <td>${propOddsToShow(prop)}</td>
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
           <td>${displayBook(prop.vendor)}</td>
@@ -3546,24 +3591,33 @@ async function renderHomeTopGames() {
                 <th>#</th>
                 <th>League</th>
                 <th>Game</th>
-                <th>Bet</th>
+                <th>Market</th>
+                <th>Side</th>
+                <th>Line</th>
+                <th>Odds</th>
                 <th>Score</th>
                 <th>EV</th>
                 <th>Book</th>
               </tr>
             </thead>
             <tbody>
-              ${items.map(({ game, rank }, index) => `
+              ${items.map(({ game, rank }, index) => {
+                const parts = oddsSideParts(game, rank);
+                return `
                 <tr>
                   <td>${index + 1}</td>
                   <td>${String(game.league || "").toUpperCase()}</td>
                   <td>${matchupLinks(game.league, game.awayTeam, game.homeTeam)}</td>
-                  <td>${rank.bet || "—"}</td>
+                  <td>${slateOddsText(rank.market || "—")}</td>
+                  <td>${slateOddsText(parts.sideLabel)}</td>
+                  <td>${slateOddsText(parts.line)}</td>
+                  <td>${slateOddsText(parts.odds)}</td>
                   <td>${formatSportacularScore(rank.sportacularScore)}</td>
                   <td class="${getEVClass(rank.ev)}">${formatEV(rank.ev)}</td>
                   <td>${displayBook(game.vendor)}</td>
                 </tr>
-              `).join("")}
+              `;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -3645,8 +3699,10 @@ const allProps = [
           <td>${index + 1}</td>
           <td>${String(prop.league || "").toUpperCase()}</td>
           <td>${playerCell}</td>
-          <td>${prop.betType || "—"} ${formatPropTypeLabel(prop.propType)}</td>
+          <td>${slateOddsText(formatPropTypeLabel(prop.propType))}</td>
+          <td>${slateOddsText(prop.bestSide || prop.betType || "—")}</td>
           <td>${formatLineValue(prop.lineValue)}</td>
+          <td>${propOddsToShow(prop)}</td>
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
           <td>${displayBook(prop.vendor)}</td>
@@ -3664,8 +3720,10 @@ const allProps = [
                 <th>#</th>
                 <th>League</th>
                 <th>Player</th>
-                <th>Bet</th>
+                <th>Prop</th>
+                <th>Side</th>
                 <th>Line</th>
+                <th>Odds</th>
                 <th>Score</th>
                 <th>EV</th>
                 <th>Book</th>
