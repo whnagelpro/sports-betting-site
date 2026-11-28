@@ -343,6 +343,13 @@
 }
 
 .featured-prop-card .btn{
+    margin-top:0;
+}
+
+.featured-prop-actions{
+    display:flex;
+    gap:12px;
+    align-items:center;
     margin-top:18px;
 }
 

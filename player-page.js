@@ -72,9 +72,9 @@ function renderPlayerProfileGuide() {
             ${guideItem("Sportsbook", "The Book column on the featured play and in All Player Props. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
             ${guideItem("Line", "The Line column on the featured play and in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
             ${guideItem("Odds", "The Odds column on the featured play and in All Player Props. The page can say an American price such as -115 or +120, or -.")}
-            ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
-            ${guideItem("Featured Play", "The one-row table at the top of Today's Player Props. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. View Trends jumps to Current Player Trends.")}
-            ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. The last column says Add when the game has not started, and is blank once it has.")}
+            ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. Add opens the parlay page when the game has not started, and is blank once it has. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
+            ${guideItem("Featured Play", "The one-row table at the top of Today's Player Props. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. Add opens the parlay page when the game has not started, and is hidden once it has. View Trends jumps to Current Player Trends.")}
+            ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. Add opens the parlay page when the game has not started, and is blank once it has.")}
             ${guideItem("Prop", "The Prop column on the featured play and in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards. The featured play can also say No Recommended Play.")}
             ${guideItem("Side", "The Side column on the featured play and in All Player Props. The page can say Over, Under, or No Play.")}
             ${guideItem("Score", "The Score column on the featured play and in All Player Props. A 0 to 100 Sportacular Score. The page can say a number such as 82.40, or -.")}
@@ -1262,6 +1262,23 @@ function featuredConfidence(prop) {
     return raw === null || raw === undefined || String(raw).trim() === "" ? "-" : raw;
 }
 
+function setFeaturedParlay(prop) {
+    const link = document.getElementById("top-prop-add");
+    if (!link) return;
+    if (!prop || playerGameHasStarted || typeof parlayPropQuery !== "function") {
+        link.hidden = true;
+        return;
+    }
+    const query = parlayPropQuery({
+        propType: prop.propType || prop.displayName,
+        line: prop.line,
+        recommendation: prop.analytics?.recommendation ?? prop.recommendation,
+        sportsbook: prop.sportsbook
+    }, player?.hero?.name || "");
+    link.href = `parlay.html?league=${encodeURIComponent(currentLeague)}&board=props&q=${encodeURIComponent(query)}`;
+    link.hidden = false;
+}
+
 function renderProps() {
 
     const section = document.getElementById(
@@ -1440,6 +1457,8 @@ function renderProps() {
             topPropTrendButton.style.display = "none";
         }
 
+        setFeaturedParlay(null);
+
         renderFields({
 
             "top-prop-name":
@@ -1505,6 +1524,8 @@ function renderProps() {
             document.getElementById("trend-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
         };
     }
+
+    setFeaturedParlay(topProp);
 
     const topPropBadge =
         document.getElementById("top-prop-badge");
@@ -1668,9 +1689,14 @@ function renderProps() {
         const line = hasValue(prop.line) ? prop.line : "-";
         const odds = hasValue(prop.odds) ? prop.odds : "-";
         const edge = formatEdgePercent(prop.sportacularEdge ?? analytics.modelEdge ?? prop.modelEdge);
-        const parlay = playerGameHasStarted
+        const parlay = playerGameHasStarted || typeof parlayPropQuery !== "function"
             ? ""
-            : `<a class="card-link" href="parlay.html?league=${encodeURIComponent(currentLeague)}&board=props&q=${encodeURIComponent(`${player.hero?.name || ""} ${prop.propType || prop.displayName || ""} ${prop.line ?? ""} ${recommendation}`.trim())}">Add</a>`;
+            : `<a class="table-add-link" href="parlay.html?league=${encodeURIComponent(currentLeague)}&board=props&q=${encodeURIComponent(parlayPropQuery({
+                propType: prop.propType || prop.displayName,
+                line: prop.line,
+                recommendation,
+                sportsbook: prop.sportsbook
+            }, player.hero?.name || ""))}">Add</a>`;
         return `
             <tr>
                 <td>${prop.displayName || prop.propType || "Prop"}</td>
@@ -1697,7 +1723,7 @@ function renderProps() {
                         <th>Score</th>
                         <th>EV</th>
                         <th>Book</th>
-                        <th></th>
+                        <th>Add</th>
                     </tr>
                 </thead>
                 <tbody>${rows}</tbody>

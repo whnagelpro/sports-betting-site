@@ -1983,6 +1983,16 @@ function propOddsToShow(prop) {
   return formatAmericanOdds(prop.genericOdds || prop.overOdds || prop.underOdds);
 }
 
+function parlayPropQuery(prop, playerName) {
+  const name = playerName || (typeof getPropFullName === "function" ? getPropFullName(prop) : "") || "Player";
+  const propType = prop?.propType || prop?.displayName || "Prop";
+  const rawLine = prop?.lineValue ?? prop?.line ?? "";
+  const shownLine = String(rawLine).trim() || "—";
+  const side = prop?.bestSide || prop?.betType || prop?.recommendation || "";
+  const book = displayBook(prop?.vendor || prop?.sportsbook);
+  return `${name} ${propType} ${shownLine} ${side} ${book}`.replace(/\s+/g, " ").trim();
+}
+
 function parlayAddLink(href) {
   return `<a class="table-add-link" href="${href}">Add</a>`;
 }
@@ -2243,9 +2253,7 @@ function createPropCard(prop) {
   const playerTitle = prop.playerId && prop.league
     ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${slateOddsText(fullName)}</a>`
     : slateOddsText(fullName);
-  const shownLine = String(prop.lineValue || "").trim() || "—";
-  const side = prop.bestSide || prop.betType || "";
-  const parlayQuery = `${fullName} ${prop.propType || "Prop"} ${shownLine} ${side} ${displayBook(prop.vendor)}`.replace(/\s+/g, " ").trim();
+  const parlayQuery = parlayPropQuery(prop, fullName);
   const parlayLink = gameHasStarted(prop.scheduleStatus)
     ? ""
     : parlayAddLink(`parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(parlayQuery)}`);
@@ -4519,14 +4527,15 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Rank Score", "The Rank Score row. A 0 to 100 number for where the team sits in the league, or --.")}
       ${guideItem("Ratings", `The ratings table. Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
       ${guideItem("Record", record)}
-      ${guideItem("Slate Game Odds", "The table under the team name. It lists the markets Sportacular would play for this team's open game. If the team has no open game, the page says: This team does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
+      ${guideItem("Slate Game Odds", "The table under the team name. It lists the markets Sportacular would play for this team's open game. Add opens the parlay page when the game has not started, and is blank once it has. If the team has no open game, the page says: This team does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
       ${guideItem("Market", "The Market column in Slate Game Odds. The page can say Total, Spread, or Moneyline.")}
       ${guideItem("Side", "The Side column in Slate Game Odds. A total can say Over or Under. A spread or moneyline says the team name.")}
       ${guideItem("Line", "The Line column in Slate Game Odds. The page can say a number such as 224.5 or -3.5. A moneyline says —. A missing line says N/A.")}
       ${guideItem("Odds", "The Odds column in Slate Game Odds. The American price for that side. The page can say a price such as -110 or +150, or N/A.")}
       ${guideItem("Score", "The Score column in Slate Game Odds. The 0 to 100 Sportacular Score for that market. The page can say a number such as 82.4, or —.")}
-      ${guideItem("Book", "The Book column in Slate Game Odds. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
-      ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is the Model Edge percent, such as 10.0%, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
+      ${guideItem("Book", "The Book column in Slate Game Odds and All Player Props. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
+      ${guideItem("Add", "The Add button on a Slate Game Odds row and an All Player Props row. It opens the parlay page with that side ready to add. The cell is blank once the game has started.")}
+      ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is the Model Edge percent, such as 10.0%, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. Add opens the parlay page when the game has not started, and is blank once it has. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
       ${guideItem("Rating Tier", "The Rating Tier row. The page can say Elite, Strong, Average, Below Average, Weak, or --.")}
       ${guideItem("Rating Notes", `The Rating Notes row. The page can say ${notes}`)}
       ${guideItem("Season Snapshot", "The season table under the ratings. Team is what the team produced. Opponents is what the other team did in those same games. Use the View menu for Season totals or Per game. Open either section to see its table. A missing number says --.")}
@@ -6841,6 +6850,8 @@ async function slateOddsMarkup(league, teamName, subject) {
       sideLabel = away ? game.awayTeam : game.homeTeam;
     }
     return [{
+      game,
+      rank,
       market: rank.market,
       side: sideLabel,
       line,
@@ -6865,6 +6876,7 @@ async function slateOddsMarkup(league, teamName, subject) {
             <th>Odds</th>
             <th>Score</th>
             <th>Book</th>
+            <th>Add</th>
           </tr>
         </thead>
         <tbody>
@@ -6876,6 +6888,7 @@ async function slateOddsMarkup(league, teamName, subject) {
               <td>${slateOddsText(row.odds)}</td>
               <td>${formatSportacularScore(row.score)}</td>
               <td>${slateOddsText(displayBook(row.book))}</td>
+              <td>${gameHasStarted(row.game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(parlayOddsQuery(row.game, row.rank))}`)}</td>
             </tr>
           `).join("")}
         </tbody>
@@ -6984,6 +6997,7 @@ async function renderTeamSlateProps(league, teamName) {
               <th>Score</th>
               <th>EV</th>
               <th>Book</th>
+              <th>Add</th>
             </tr>
           </thead>
           <tbody>
@@ -6995,6 +7009,9 @@ async function renderTeamSlateProps(league, teamName) {
               const score = Number.isFinite(Number(prop.sportacularScore))
                 ? Number(prop.sportacularScore).toFixed(2)
                 : "—";
+              const add = gameHasStarted(prop.scheduleStatus)
+                ? ""
+                : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=props&q=${encodeURIComponent(parlayPropQuery(prop, playerName))}`);
               return `
                 <tr>
                   <td>${playerCell}</td>
@@ -7005,6 +7022,7 @@ async function renderTeamSlateProps(league, teamName) {
                   <td>${score}</td>
                   <td>${profileEdgePercent(prop.sportacularEdge)}</td>
                   <td>${slateOddsText(displayBook(prop.vendor))}</td>
+                  <td>${add}</td>
                 </tr>
               `;
             }).join("")}
