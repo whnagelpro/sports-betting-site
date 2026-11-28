@@ -4434,6 +4434,53 @@ function teamTrendWindowCell(row, avgKey, hitKey) {
   return "—";
 }
 
+function trendTonightLabel(team) {
+  return tonightStatus(team).replace(/^\s*•\s*/, "").trim() || "—";
+}
+
+function trendBoardTable(rows, options) {
+  const player = options.kind === "player";
+  const headers = player
+    ? ["Player", "Team", "Trend", "Strength", "Direction", "Trend Score", "Above Season", "Last 3", "Last 5", "Last 10", "Season", "Risk", "Tonight"]
+    : ["Team", "Trend", "Strength", "Direction", "Trend Score", "Above Season", "Last 3", "Last 5", "Last 10", "Season", "Confidence", "Risk", "Tonight"];
+  const body = rows.map((row) => {
+    const note = String(row["Trend Note"] || "").trim();
+    const scoreRaw = row["Trend Score"];
+    const score = scoreRaw === undefined || String(scoreRaw).trim() === "" ? "—" : formatTrendScore(scoreRaw);
+    const trend = row["Stat Type"] || row["Metric"] || "Trend";
+    const rank = options.ranked && row["Rank"] ? `#${slateOddsText(row["Rank"])} ` : "";
+    const who = player
+      ? `<td>${rank}${playerProfileLink(options.league, row)}</td><td>${slateOddsText(row["Team"] || "—")}</td>`
+      : `<td>${rank}${teamProfileLink(options.league, row["Team"])}</td>`;
+    const confidence = player ? "" : `<td>${slateOddsText(row["Confidence Score"] || "—")}</td>`;
+    return `
+      <tr>
+        ${who}
+        <td${note ? ` title="${slateOddsText(note)}"` : ""}>${slateOddsText(trend)}</td>
+        <td>${slateOddsText(row["Trend Strength"] || "—")}</td>
+        <td>${slateOddsText(row["Trend Direction"] || "—")}</td>
+        <td>${slateOddsText(score)}</td>
+        <td>${slateOddsText(formatAboveSeason(row["Above Season %"]) || "—")}</td>
+        <td>${slateOddsText(teamTrendWindowCell(row, "Last 3 Avg", "Hit Rate Last 3"))}</td>
+        <td>${slateOddsText(teamTrendWindowCell(row, "Last 5 Avg", "Hit Rate Last 5"))}</td>
+        <td>${slateOddsText(teamTrendWindowCell(row, "Last 10 Avg", "Hit Rate Last 10"))}</td>
+        <td>${slateOddsText(teamTrendWindowCell(row, "Season Avg"))}</td>
+        ${confidence}
+        <td>${slateOddsText(row["Risk Tier"] || "—")}</td>
+        <td>${slateOddsText(trendTonightLabel(row["Team"]))}</td>
+      </tr>
+    `;
+  }).join("");
+  return `
+    <div class="odds-table-wrap">
+      <table class="odds-table">
+        <thead><tr>${headers.map((label) => `<th>${label}</th>`).join("")}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+  `;
+}
+
 function trendWindowTable(row) {
   const windows = [
     ["Last 3", "Last 3 Avg", "Hit Rate Last 3"],
@@ -4602,9 +4649,7 @@ async function renderNBATrends() {
         return;
       }
 
-      container.innerHTML = filteredRows
-        .map((row) => createNBATrendCard(row))
-        .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "nba", kind: "player" });
     };
 
     bindSelectChange("nba-trends-stat-filter", renderPage);
@@ -4745,9 +4790,7 @@ async function renderNBATeamTrends() {
         return;
       }
 
-      container.innerHTML = filteredRows
-        .map((row) => createNBATeamTrendCard(row))
-        .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "nba", kind: "team" });
     };
 
     bindSelectChange("nba-team-trends-stat-filter", renderPage);
@@ -4906,9 +4949,7 @@ async function renderNHLTrends() {
         return;
       }
 
-      container.innerHTML = filteredRows
-        .map((row) => createNHLTrendCard(row))
-        .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "nhl", kind: "player" });
     };
 
     bindSelectChange("nhl-trends-stat-filter", renderPage);
@@ -5049,9 +5090,7 @@ async function renderNHLTeamTrends() {
         return;
       }
 
-      container.innerHTML = filteredRows
-        .map((row) => createNHLTeamTrendCard(row))
-        .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "nhl", kind: "team" });
     };
 
     bindSelectChange("nhl-team-trends-stat-filter", renderPage);
@@ -5198,11 +5237,7 @@ async function renderMLBTopPlayerTrends() {
       return;
     }
 
-    container.innerHTML = topRows.map((row) => trendCardShell(
-      `#${row["Rank"] || ""} ${playerProfileLink("mlb", row)}`,
-      `${row["Team"] || "N/A"} • ${row["Stat Type"] || "Trend"}${tonightStatus(row["Team"])}`,
-      row
-    )).join("");
+    container.innerHTML = trendBoardTable(topRows, { league: "mlb", kind: "player", ranked: true });
   } catch (error) {
     console.error("Top MLB player trends error:", error);
     container.innerHTML = "";
@@ -5229,11 +5264,7 @@ async function renderMLBTopTeamTrends() {
       return;
     }
 
-    container.innerHTML = topRows.map((row) => trendCardShell(
-      `#${row["Rank"] || ""} ${teamProfileLink("mlb", row["Team"])}`,
-      `${row["Metric"] || "Trend"}${tonightStatus(row["Team"])}`,
-      row
-    )).join("");
+    container.innerHTML = trendBoardTable(topRows, { league: "mlb", kind: "team", ranked: true });
   } catch (error) {
     console.error("Top MLB team trends error:", error);
     container.innerHTML = "";
@@ -5371,9 +5402,7 @@ async function renderMLBTeamTrends() {
         return;
       }
 
-      container.innerHTML = filteredRows
-        .map((row) => createMLBTeamTrendCard(row))
-        .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "mlb", kind: "team" });
     };
 
     bindSelectChange("mlb-team-trends-stat-filter", renderPage);
@@ -5524,9 +5553,7 @@ async function renderMLBTrends() {
         return;
       }
 
-      container.innerHTML = filteredRows
-        .map((row) => createTrendCard(row))
-        .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "mlb", kind: "player" });
     };
 
     bindSelectChange("mlb-trends-stat-filter", renderPage);
@@ -5754,10 +5781,7 @@ async function renderNFLTrends() {
         return;
       }
 
-      container.innerHTML =
-        filteredRows
-          .map(createNFLTrendCard)
-          .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "nfl", kind: "player" });
     };
 
     bindSelectChange(
@@ -5986,10 +6010,7 @@ async function renderNFLTeamTrends() {
         return;
       }
 
-      container.innerHTML =
-        filteredRows
-          .map(createNFLTeamTrendCard)
-          .join("");
+      container.innerHTML = trendBoardTable(filteredRows, { league: "nfl", kind: "team" });
     };
 
     bindSelectChange(
