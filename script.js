@@ -3466,6 +3466,7 @@ async function renderHomeSpotlights() {
           <th>Score</th>
           <th>EV</th>
           <th>Book</th>
+          <th>Add</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
@@ -3484,6 +3485,7 @@ async function renderHomeSpotlights() {
           <th>Score</th>
           <th>EV</th>
           <th>Book</th>
+          <th>Add</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
@@ -3528,13 +3530,13 @@ async function renderHomeSpotlights() {
         return `
           <tr>
             <td>${leagueCell}</td>
-            <td colspan="7">Unlock with Hall-of-Famer or Legend.</td>
+            <td colspan="8">Unlock with Hall-of-Famer or Legend.</td>
             <td><a class="home-league-link" href="pricing.html" data-upgrade-analytics="true" data-upgrade-feature="top_bet" data-upgrade-league="${label}" data-upgrade-required-tier="Hall-of-Famer">Compare Plans</a></td>
           </tr>
         `;
       }
       if (!game) {
-        return `<tr><td>${leagueCell}</td><td colspan="8">No top game right now.</td></tr>`;
+        return `<tr><td>${leagueCell}</td><td colspan="9">No top game right now.</td></tr>`;
       }
       const rank = [...game.rankings].sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1))[0];
       const parts = oddsSideParts(game, rank);
@@ -3549,6 +3551,7 @@ async function renderHomeSpotlights() {
           <td>${formatSportacularScore(rank?.sportacularScore)}</td>
           <td class="${getEVClass(rank?.ev)}">${formatEV(rank?.ev)}</td>
           <td>${displayBook(game.vendor)}</td>
+          <td>${!rank || gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(parlayOddsQuery(game, rank))}`)}</td>
         </tr>
       `;
     };
@@ -3556,7 +3559,7 @@ async function renderHomeSpotlights() {
     const propRow = (league, label, prop) => {
       const leagueCell = `<a class="home-league-link" href="${league}-props.html">${label}</a>`;
       if (!prop) {
-        return `<tr><td>${leagueCell}</td><td colspan="8">No top prop right now.</td></tr>`;
+        return `<tr><td>${leagueCell}</td><td colspan="9">No top prop right now.</td></tr>`;
       }
       const name = getPropFullName(prop);
       const player = prop.playerId
@@ -3573,6 +3576,7 @@ async function renderHomeSpotlights() {
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
           <td>${displayBook(prop.vendor)}</td>
+          <td>${gameHasStarted(prop.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=props&q=${encodeURIComponent(parlayPropQuery(prop))}`)}</td>
         </tr>
       `;
     };
@@ -3635,6 +3639,7 @@ async function renderHomeTopGames() {
                 <th>Score</th>
                 <th>EV</th>
                 <th>Book</th>
+                <th>Add</th>
               </tr>
             </thead>
             <tbody>
@@ -3652,6 +3657,7 @@ async function renderHomeTopGames() {
                   <td>${formatSportacularScore(rank.sportacularScore)}</td>
                   <td class="${getEVClass(rank.ev)}">${formatEV(rank.ev)}</td>
                   <td>${displayBook(game.vendor)}</td>
+                  <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(game.league || "")}&board=odds&q=${encodeURIComponent(parlayOddsQuery(game, rank))}`)}</td>
                 </tr>
               `;
               }).join("")}
@@ -3743,6 +3749,7 @@ const allProps = [
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
           <td>${displayBook(prop.vendor)}</td>
+          <td>${locked || gameHasStarted(prop.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(parlayPropQuery(prop))}`)}</td>
         </tr>
       `;
     };
@@ -3764,6 +3771,7 @@ const allProps = [
                 <th>Score</th>
                 <th>EV</th>
                 <th>Book</th>
+                <th>Add</th>
               </tr>
             </thead>
             <tbody>
