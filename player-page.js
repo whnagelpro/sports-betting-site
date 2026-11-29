@@ -1367,9 +1367,7 @@ function renderProps() {
         section.hidden = false;
 
         const featuredProp =
-            section.querySelector(
-                ".featured-prop-card"
-            );
+            document.getElementById("featured-prop");
 
         if (featuredProp) {
             featuredProp.hidden = true;
@@ -1403,9 +1401,7 @@ function renderProps() {
     section.hidden = false;
 
     const featuredProp =
-        section.querySelector(
-            ".featured-prop-card"
-        );
+        document.getElementById("featured-prop");
 
     if (featuredProp) {
         featuredProp.hidden = false;

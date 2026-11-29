@@ -331,6 +331,10 @@
    FEATURED PROP
 ===================================== */
 
+#featured-prop {
+    margin-bottom: 28px;
+}
+
 .featured-prop-card{
 
     background:#1e293b;
