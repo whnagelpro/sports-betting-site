@@ -89,6 +89,13 @@ function renderPlayerProfileGuide() {
             ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
             ${guideItem("Risk Tier", "The Risk column in Current Player Trends. The page can say Low, Medium, or High.")}
             ${guideItem("Season production", "The table on the right side of the player card. Season totals are the counting stats for the season, such as 394 points. Per game divides those totals by games played, such as 24.6 points per game. Use the View menu to switch. A missing number says —.")}
+            ${guideItem("Recent Performance", currentLeague === "nfl"
+                ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
+                : currentLeague === "nba"
+                ? "The table of the last 10 games. The columns are Date, Opponent, MIN, PTS, REB, AST, 3PM, STL, BLK, and TO. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
+                : currentLeague === "nhl"
+                ? "The table of the last 10 games. The columns are Date, Opponent, G, A, PTS, SOG, PPP, HIT, and BLK. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
+                : "The table of the last 10 games. A hitter shows Date, Opponent, H, R, RBI, HR, TB, BB, and SO. A pitcher shows Date, Opponent, IP, SO, ER, H, and BB. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available.")}
         </div>
     </div>`;
     if (typeof bindProfileGuide === "function") bindProfileGuide(slot);
