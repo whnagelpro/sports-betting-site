@@ -488,24 +488,69 @@ function parlaySaveStatus(message) {
   status.textContent = message || "";
 }
 
-function saveParlaySlip() {
+async function currentParlayUser() {
+  if (typeof supabaseClient === "undefined" || !supabaseClient?.auth) return null;
+  const { data } = await supabaseClient.auth.getSession();
+  return data?.session?.user || null;
+}
+
+function accountSlip(user) {
+  const metadata = user?.user_metadata || {};
+  if (!Object.prototype.hasOwnProperty.call(metadata, "sportacular_parlay_slip")) return null;
+  return Array.isArray(metadata.sportacular_parlay_slip) ? metadata.sportacular_parlay_slip : [];
+}
+
+async function writeAccountSlip(legs) {
+  const { error } = await supabaseClient.auth.updateUser({
+    data: { sportacular_parlay_slip: legs }
+  });
+  if (error) throw error;
+}
+
+async function saveParlaySlip() {
   if (!parlayLegs.length) {
     parlaySaveStatus("Add a leg before saving.");
     return;
   }
   localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(parlayLegs));
-  parlaySaveStatus("Saved on this browser. These legs will be here when you come back.");
+  const user = await currentParlayUser();
+  if (!user) {
+    parlaySaveStatus("Saved on this browser. Sign in to keep this slip on your account.");
+    return;
+  }
+  try {
+    await writeAccountSlip(parlayLegs);
+    parlaySaveStatus("Saved to your account. These legs will be here when you sign in.");
+  } catch (error) {
+    parlaySaveStatus("Saved on this browser. The account save did not go through.");
+  }
 }
 
-function clearSavedParlaySlip() {
+async function clearSavedParlaySlip() {
   localStorage.removeItem(PARLAY_SAVE_KEY);
+  const user = await currentParlayUser();
+  if (!user || accountSlip(user) === null) return;
+  try {
+    await writeAccountSlip([]);
+  } catch (error) {
+    console.error("Parlay clear failed:", error);
+  }
 }
 
 async function loadSavedParlaySlip() {
   try {
-    const saved = JSON.parse(localStorage.getItem(PARLAY_SAVE_KEY) || "[]");
-    if (!Array.isArray(saved) || !saved.length) return;
-    const legs = saved.filter(leg => leg && leg.key && americanToDecimal(leg.odds));
+    const user = await currentParlayUser();
+    const stored = accountSlip(user);
+    const source = stored === null
+      ? JSON.parse(localStorage.getItem(PARLAY_SAVE_KEY) || "[]")
+      : stored;
+    const fromAccount = stored !== null;
+    if (!Array.isArray(source)) return;
+    if (!source.length) {
+      if (fromAccount) localStorage.removeItem(PARLAY_SAVE_KEY);
+      return;
+    }
+    const legs = source.filter(leg => leg && leg.key && americanToDecimal(leg.odds));
     if (!legs.length) return;
     const leagues = [...new Set(legs.map(leg => String(leg.league || "").trim().toLowerCase()).filter(league => PARLAY_SCHEDULE_URLS[league]))];
     const slates = {};
@@ -522,16 +567,20 @@ async function loadSavedParlaySlip() {
       else kept.push(leg);
     });
     parlayLegs.splice(0, parlayLegs.length, ...kept);
-    if (removed.length) {
-      if (kept.length) localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(kept));
-      else clearSavedParlaySlip();
+    localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(kept));
+    if (fromAccount && removed.length) {
+      try {
+        await writeAccountSlip(kept);
+      } catch (error) {
+        console.error("Parlay account update failed:", error);
+      }
     }
     renderSlip();
     parlaySaveStatus(removed.length
       ? `Removed because the game has started or is final: ${removed.map(parlayLegName).join("; ")}.`
       : "Saved slip loaded.");
   } catch (error) {
-    clearSavedParlaySlip();
+    console.error("Parlay load failed:", error);
   }
 }
 
@@ -635,9 +684,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     findLegs();
   }
   document.getElementById("parlay-save").addEventListener("click", saveParlaySlip);
-  document.getElementById("parlay-clear").addEventListener("click", () => {
+  document.getElementById("parlay-clear").addEventListener("click", async () => {
     parlayLegs.length = 0;
-    clearSavedParlaySlip();
+    await clearSavedParlaySlip();
     parlaySaveStatus("Slip cleared.");
     renderSlip();
   });
