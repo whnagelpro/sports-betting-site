@@ -3646,7 +3646,7 @@ async function renderHomeTopGames() {
       container.innerHTML = `
         <div class="empty-state">
           <h3>No games available right now.</h3>
-          <p>Please check back once today’s games are live.</p>
+          <p>Please check back once open games are posted.</p>
         </div>
       `;
       return;
@@ -3757,7 +3757,7 @@ const allProps = [
       container.innerHTML = `
         <div class="empty-state">
           <h3>No free props available right now.</h3>
-          <p>Please check back once today’s props are live.</p>
+          <p>Please check back once open props are posted.</p>
         </div>
       `;
       updateHomeLastUpdated();
