@@ -7113,8 +7113,8 @@ async function initTeamProfilePage() {
     const links = document.createElement("div");
     links.id = "team-board-links";
     links.innerHTML = `
-      <a class="card-link" href="${league}-odds.html?team=${encodeURIComponent(teamName)}">Today's odds</a>
-      <a class="card-link" href="${league}-props.html?team=${encodeURIComponent(teamName)}">Today's props</a>
+      <a class="card-link" href="${league}-odds.html?team=${encodeURIComponent(teamName)}">${league === "nfl" ? "Open odds" : "Today's odds"}</a>
+      <a class="card-link" href="${league}-props.html?team=${encodeURIComponent(teamName)}">${league === "nfl" ? "Open props" : "Today's props"}</a>
     `;
     teamSubtitle.insertAdjacentElement("afterend", links);
     const tonight = await teamTonight(league, teamName);
