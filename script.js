@@ -3036,7 +3036,7 @@ async function renderOddsPage(pageKey) {
       if (games.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
-            <h3>No ${config.emptyLabel} games available today.</h3>
+            <h3>No ${config.emptyLabel} games ${pageKey === "nfl" ? "on the open slate" : "available today"}.</h3>
             <p>Check back later for upcoming game odds.</p>
           </div>
         `;
@@ -3222,8 +3222,8 @@ setPropsFiltersDisabled(config, !currentRules.showPlayerProps);
 if (props.length === 0) {
   container.innerHTML = `
     <div class="empty-state">
-      <h3>No ${config.emptyLabel} props available today.</h3>
-      <p>Please check back once today’s player props are live.</p>
+      <h3>No ${config.emptyLabel} props ${pageKey === "nfl" ? "on the open slate" : "available today"}.</h3>
+      <p>${pageKey === "nfl" ? "Please check back once open player props are posted." : "Please check back once today’s player props are live."}</p>
     </div>
   `;
   return;
