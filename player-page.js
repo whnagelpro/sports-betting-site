@@ -91,9 +91,15 @@ function renderPlayerProfileGuide() {
             ${guideItem("Above Season", "The Above Season column in Current Player Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
             ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
             ${guideItem("Risk Tier", "The Risk column in Current Player Trends. The page can say Low, Medium, or High.")}
-            ${guideItem("Season production", "The table on the right side of the player card. Season totals are the counting stats for the season, such as 394 points. Per game divides those totals by games played, such as 24.6 points per game. Use the View menu to switch. A missing number says —.")}
+            ${guideItem("Season production", currentLeague === "nfl"
+                ? "The table on the right side of the player card. Use the View menu to switch between Season totals and Per game. A quarterback shows passing and rushing. A running back shows rushing and receiving. A receiver or tight end shows receiving and rushing. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A missing number says —."
+                : currentLeague === "nba"
+                ? "The table on the right side of the player card. The stats are Games, Points, Rebounds, Assists, Threes, and PRA. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —."
+                : currentLeague === "nhl"
+                ? "The table on the right side of the player card. The stats are Games, Goals, Assists, Points, Shots on Goal, and Saves. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —."
+                : "The table on the right side of the player card. A hitter shows Games, Hits, Runs, RBIs, Home Runs, Total Bases, Walks, and Strikeouts. A pitcher shows Games, Innings Pitched, Strikeouts, Earned Runs, Hits Allowed, and Walks. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —.")}
             ${guideItem("Recent Performance", currentLeague === "nfl"
-                ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
+                ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nba"
                 ? "The table of the last 10 games. The columns are Date, Opponent, MIN, PTS, REB, AST, 3PM, STL, BLK, and TO. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nhl"
@@ -121,7 +127,8 @@ async function initPlayerPage() {
         player = await fetchPlayer();
 
         await applyCurrentRoster();
-        await applyNflDefensiveGameLogs();
+        await applyNflSheetGameLogs();
+        correctMismatchedSeasonPanels();
 
         console.log("Player Object:");
 
@@ -671,9 +678,26 @@ function isNflDefensivePlayer() {
         || isNflDefensivePosition(player?.hero?.position);
 }
 
-async function applyNflDefensiveGameLogs() {
+function isNflKickerPlayer() {
+    const value = String(player?.hero?.position || "").trim().toUpperCase();
+    return value.includes("KICK") && !value.includes("RETURN");
+}
+
+function dedupeNflLogRows(rows) {
+    const seen = new Set();
+    return rows.filter(row => {
+        const key = String(row["Game ID"] || "") || `${row["Game Date"] || ""}|${row["Opponent"] || ""}`;
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+async function applyNflSheetGameLogs() {
     if ((currentLeague || "").toLowerCase() !== "nfl") return;
-    if (!isNflDefensivePlayer()) return;
+    const defense = isNflDefensivePlayer();
+    const kicker = isNflKickerPlayer();
+    if (!defense && !kicker) return;
     if (typeof parseCSV !== "function") return;
 
     try {
@@ -681,9 +705,11 @@ async function applyNflDefensiveGameLogs() {
         if (!response.ok) return;
 
         const id = String(currentPlayerId || "");
-        const games = parseCSV(await response.text())
-            .filter(row => String(row["Player ID"] || "") === id)
-            .map(row => ({
+        const rows = dedupeNflLogRows(
+            parseCSV(await response.text()).filter(row => String(row["Player ID"] || "") === id)
+        );
+        const games = rows
+            .map(row => defense ? {
                 gameDate: row["Game Date"] || "",
                 gameId: row["Game ID"] || "",
                 opponent: row["Opponent"] || "",
@@ -692,7 +718,13 @@ async function applyNflDefensiveGameLogs() {
                 tacklesForLoss: nflSheetNumber(row["Tackles For Loss"]),
                 passesDefended: nflSheetNumber(row["Passes Defended"]),
                 defensiveInterceptions: nflSheetNumber(row["Defensive Interceptions"])
-            }))
+            } : {
+                gameDate: row["Game Date"] || "",
+                gameId: row["Game ID"] || "",
+                opponent: row["Opponent"] || "",
+                fieldGoalsMade: nflSheetNumber(row["Field Goals Made"]),
+                kickingPoints: nflSheetNumber(row["Kicking Points"])
+            })
             .filter(game => game.gameDate)
             .sort((a, b) => String(b.gameDate).localeCompare(String(a.gameDate)));
 
@@ -701,8 +733,76 @@ async function applyNflDefensiveGameLogs() {
         player.gameLogs = games;
         if (player.dataAvailability) player.dataAvailability.gameLogs = true;
     } catch (error) {
-        console.error("NFL defensive game log lookup failed:", error);
+        console.error("NFL game log lookup failed:", error);
     }
+}
+
+function panelsAreMlbHitterStats(panels) {
+    const labels = (panels || []).flatMap(panel =>
+        (panel?.stats || []).map(stat => String(stat?.label || "").trim().toLowerCase())
+    );
+    return labels.includes("hits") && labels.includes("rbis") && labels.includes("home runs");
+}
+
+function isMlbHitterPlayer() {
+    if ((currentLeague || "").toLowerCase() !== "mlb") return false;
+    const group = String(player?.positionGroup || "").toUpperCase();
+    const position = String(player?.hero?.position || "").toUpperCase();
+    if (group === "PITCHER" || position === "P" || position === "SP" || position === "RP" || position.includes("PITCH")) {
+        return false;
+    }
+    return true;
+}
+
+function sumGameLog(key) {
+    return (player?.gameLogs || []).reduce((total, game) => total + Number(game?.[key] || 0), 0);
+}
+
+function countingSeasonPanels(stats, games) {
+    return [
+        {
+            title: "Season Production",
+            stats: [
+                { label: "Games", value: games },
+                ...stats.map(([label, value]) => ({ label, value }))
+            ]
+        },
+        {
+            title: "Per Game",
+            stats: stats.map(([label, value]) => ({
+                label: `${label} / Game`,
+                value: games ? Number(value) / games : 0
+            }))
+        }
+    ];
+}
+
+function correctMismatchedSeasonPanels() {
+    if (!player || !panelsAreMlbHitterStats(player.seasonPanels) || isMlbHitterPlayer()) return;
+
+    if ((currentLeague || "").toLowerCase() === "nfl" && isNflDefensivePlayer() && nflLogsIncludeDefenseStats()) {
+        player.seasonPanels = countingSeasonPanels([
+            ["Tackles", sumGameLog("tackles")],
+            ["Sacks", sumGameLog("sacks")],
+            ["Tackles For Loss", sumGameLog("tacklesForLoss")],
+            ["Passes Defended", sumGameLog("passesDefended")],
+            ["Defensive Interceptions", sumGameLog("defensiveInterceptions")]
+        ], (player.gameLogs || []).length);
+        return;
+    }
+
+    if ((currentLeague || "").toLowerCase() === "nfl" && isNflKickerPlayer() && nflLogsIncludeKickingStats()) {
+        player.seasonPanels = countingSeasonPanels([
+            ["Field Goals Made", sumGameLog("fieldGoalsMade")],
+            ["Kicking Points", sumGameLog("kickingPoints")]
+        ], (player.gameLogs || []).length);
+        return;
+    }
+
+    player.seasonPanels = (player.seasonPanels || []).filter(panel => {
+        const labels = (panel?.stats || []).map(stat => String(stat?.label || "").trim().toLowerCase());
+        return !labels.some(label => label === "hits" || label === "rbis" || label === "home runs" || label.startsWith("hits /"));
+    });
 }
 
 function seasonStatRows(stats) {
@@ -841,6 +941,11 @@ function renderQuickStats() {
 
     grid.innerHTML = rows.length ? profileSummaryTable(rows) : "";
 
+    const snapshot = document.getElementById("quick-stats-section");
+    const heroCard = document.getElementById("player-season-card");
+    const heroShowing = heroCard && !heroCard.hidden;
+    if (snapshot && !heroShowing) snapshot.hidden = !rows.length;
+
 }
 
 function renderSeasonPanels() {
@@ -918,6 +1023,13 @@ function nflLogsIncludeDefenseStats() {
     );
 }
 
+function nflLogsIncludeKickingStats() {
+    return (player?.gameLogs || []).some(game =>
+        ["fieldGoalsMade", "Field Goals Made", "kickingPoints", "Kicking Points"]
+            .some(name => game?.[name] !== undefined && game?.[name] !== null && game?.[name] !== "")
+    );
+}
+
 function isNflDefensivePosition(position) {
     const value = String(position || "").trim().toUpperCase();
     return [
@@ -974,6 +1086,15 @@ function getGameLogHeaders(league) {
                     "Tackles For Loss",
                     "Passes Defended",
                     "Defensive Interceptions"
+                ];
+            }
+
+            if (isNflKickerPlayer() && (!player?.gameLogs?.length || nflLogsIncludeKickingStats())) {
+                return [
+                    "Date",
+                    "Opponent",
+                    "Field Goals Made",
+                    "Kicking Points"
                 ];
             }
 
@@ -1278,6 +1399,16 @@ function createNFLGameLogRow(game) {
             <td>${nflLogNumber(game, ["tacklesForLoss", "Tackles For Loss"])}</td>
             <td>${nflLogNumber(game, ["passesDefended", "Passes Defended"])}</td>
             <td>${nflLogNumber(game, ["defensiveInterceptions", "Defensive Interceptions"])}</td>
+        `;
+        return tr;
+    }
+
+    if (isNflKickerPlayer() && nflLogsIncludeKickingStats()) {
+        tr.innerHTML = `
+            <td>${formatGameDate(game.gameDate)}</td>
+            <td>${game.opponent ?? "-"}</td>
+            <td>${nflLogNumber(game, ["fieldGoalsMade", "Field Goals Made"])}</td>
+            <td>${nflLogNumber(game, ["kickingPoints", "Kicking Points"])}</td>
         `;
         return tr;
     }
