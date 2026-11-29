@@ -3170,6 +3170,11 @@ transition:.2s;
 
 }
 
+.mlb-team-right h2 {
+    margin: 0 0 12px;
+    font-size: 1.25rem;
+}
+
 .mlb-team-right .odds-table th,
 .mlb-team-right .odds-table td {
     white-space: normal;

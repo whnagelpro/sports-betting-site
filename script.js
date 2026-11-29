@@ -4566,7 +4566,7 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Team", "The table on the left side of the team card. League can say NBA, NHL, MLB, or NFL. Odds and Props open that team's board. The game row says Tonight or Next game. The cell says at or vs the opponent, then the status, such as Scheduled. That row is hidden when the team has no open game.")}
       ${guideItem("League Rank", "The League Rank row in the ratings table. The page can say a place such as #4, or --.")}
       ${guideItem("Rank Score", "The Rank Score row. A 0 to 100 number for where the team sits in the league, or --.")}
-      ${guideItem("Ratings", `The ratings table. Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
+      ${guideItem("Ratings", `The Ratings table on the right side of the team card. Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
       ${guideItem("Record", record)}
       ${guideItem("Slate Game Odds", "The table under the team name. It lists the markets Sportacular would play for this team's open game. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
       ${guideItem("Market", "The Market column in Slate Game Odds. The page can say Total, Spread, or Moneyline.")}
