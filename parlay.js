@@ -165,16 +165,57 @@ function parlayGameHasStarted(status) {
   return true;
 }
 
+async function parlaySlate(league) {
+  const key = `slate-${league}`;
+  if (parlayCache[key]) return parlayCache[key];
+  const schedule = new Map();
+  if (PARLAY_SCHEDULE_URLS[league]) {
+    const rows = await loadParlayCSV(PARLAY_SCHEDULE_URLS[league]);
+    rows.forEach(row => {
+      const id = String(row["Game Id"] || "").trim();
+      if (!id) return;
+      schedule.set(id, isFinalStatus(row.Status) || parlayGameHasStarted(row.Status) ? "closed" : "open");
+    });
+  }
+  const boardDates = new Map();
+  for (const url of [PARLAY_ODDS_URLS[league], PARLAY_PROPS_URLS[league]].filter(Boolean)) {
+    const rows = await loadParlayCSV(url);
+    rows.forEach(row => {
+      const id = String(row["Game Id"] || "").trim();
+      const date = parlayDate(row["Game Date"]);
+      if (!id || !date) return;
+      const existing = boardDates.get(id);
+      if (!existing || date > existing) boardDates.set(id, date);
+    });
+  }
+  const slate = { schedule, boardDates, today: parlayToday() };
+  parlayCache[key] = slate;
+  return slate;
+}
+
+function parlayGameIsClosed(slate, gameId) {
+  const status = slate.schedule.get(gameId);
+  if (status === "open") return false;
+  if (status === "closed") return true;
+  const date = slate.boardDates.get(gameId);
+  return !(date && date >= slate.today);
+}
+
+function parlayLegName(leg) {
+  const parts = leg.player
+    ? [leg.league, leg.player, leg.prop, leg.side, leg.line]
+    : [leg.league, leg.matchup, leg.market, leg.side, leg.line];
+  return parts.map(part => String(part || "").trim()).filter(part => part && part !== "—").join(" ");
+}
+
 async function unavailableGameIds(league) {
   const key = `${league}-unavailable`;
   if (parlayCache[key]) return parlayCache[key];
-  const rows = await loadParlayCSV(PARLAY_SCHEDULE_URLS[league]);
-  const ids = new Set(
-    rows
-      .filter(row => isFinalStatus(row.Status) || parlayGameHasStarted(row.Status))
-      .map(row => String(row["Game Id"] || "").trim())
-      .filter(Boolean)
-  );
+  const slate = await parlaySlate(league);
+  const ids = new Set();
+  slate.schedule.forEach((status, id) => {
+    if (status === "closed") ids.add(id);
+  });
   parlayCache[key] = ids;
   return ids;
 }
@@ -460,15 +501,35 @@ function clearSavedParlaySlip() {
   localStorage.removeItem(PARLAY_SAVE_KEY);
 }
 
-function loadSavedParlaySlip() {
+async function loadSavedParlaySlip() {
   try {
     const saved = JSON.parse(localStorage.getItem(PARLAY_SAVE_KEY) || "[]");
     if (!Array.isArray(saved) || !saved.length) return;
     const legs = saved.filter(leg => leg && leg.key && americanToDecimal(leg.odds));
     if (!legs.length) return;
-    parlayLegs.splice(0, parlayLegs.length, ...legs);
+    const leagues = [...new Set(legs.map(leg => String(leg.league || "").trim().toLowerCase()).filter(league => PARLAY_SCHEDULE_URLS[league]))];
+    const slates = {};
+    await Promise.all(leagues.map(async league => {
+      slates[league] = await parlaySlate(league);
+    }));
+    const kept = [];
+    const removed = [];
+    legs.forEach(leg => {
+      const league = String(leg.league || "").trim().toLowerCase();
+      const gameId = String(leg.gameId || "").trim();
+      const closed = Boolean(gameId && slates[league] && parlayGameIsClosed(slates[league], gameId));
+      if (closed) removed.push(leg);
+      else kept.push(leg);
+    });
+    parlayLegs.splice(0, parlayLegs.length, ...kept);
+    if (removed.length) {
+      if (kept.length) localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(kept));
+      else clearSavedParlaySlip();
+    }
     renderSlip();
-    parlaySaveStatus("Saved slip loaded.");
+    parlaySaveStatus(removed.length
+      ? `Removed because the game has started or is final: ${removed.map(parlayLegName).join("; ")}.`
+      : "Saved slip loaded.");
   } catch (error) {
     clearSavedParlaySlip();
   }
@@ -547,14 +608,14 @@ async function findLegs() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   if (!document.getElementById("parlay-slip")) return;
   document.getElementById("parlay-search-btn").addEventListener("click", findLegs);
   document.getElementById("parlay-search").addEventListener("keydown", event => {
     if (event.key === "Enter") findLegs();
   });
   const parlayQuery = new URLSearchParams(window.location.search);
-  loadSavedParlaySlip();
+  await loadSavedParlaySlip();
   const requestedSearch = parlayQuery.get("q");
   if (requestedSearch || parlayQuery.get("game") || parlayQuery.get("player")) {
     const leagueSelect = document.getElementById("parlay-league");
