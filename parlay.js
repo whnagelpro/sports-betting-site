@@ -730,7 +730,7 @@ async function findLegs() {
     }
     status.textContent = matches.length ? `${matches.length} legs ready. Choose one to add.` : "No upcoming legs matched. Games that have already started stay off the parlay.";
     results.innerHTML = matches.length ? `
-      <div class="odds-table-wrap">
+      <div class="odds-table-wrap pin-last-col">
         <table class="odds-table">
           <thead>
             <tr>
@@ -744,7 +744,7 @@ async function findLegs() {
               <th>Book</th>
               <th>Hit Rate</th>
               <th>Score</th>
-              <th></th>
+              <th>Add</th>
             </tr>
           </thead>
           <tbody>
