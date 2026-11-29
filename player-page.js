@@ -82,7 +82,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Model Probability", "The Model Probability column on the featured play. The page can say a percent such as 58.0%, or -.")}
             ${guideItem("Hit Rate", "The Hit Rate column on the featured play. The page can say a percent such as 70%, or -.")}
             ${guideItem("Analytics Insights", "The table under the player card. Insight is the title. Note is the written sentence. Trend Score can say a number such as 12.4, 12.4 (Early) when fewer than 3 games are available, or -. Strength and Risk say Early in that case. Otherwise Strength can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown, and Risk can say Low, Medium, High, or Very High. A missing value says -.")}
-            ${guideItem("Strength", "The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
+            ${guideItem("Strength", "The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown. If there are no trends, the page says: Sportacular has not generated any qualifying trends for this player yet. Check back after additional games have been played.")}
             ${guideItem("Direction", "The Direction column in Current Player Trends. The page can say Up, Down, or Flat.")}
             ${guideItem("Trend Score", "The Trend Score column in Current Player Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
             ${guideItem("Above Season", "The Above Season column in Current Player Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
@@ -1381,16 +1381,9 @@ function renderProps() {
 
         if (grid) {
 
-            grid.innerHTML = `
-                <article class="trend-card empty-state">
-                    <h3>${playerSlateGame ? "Props Not Posted Yet" : "No Game on This Slate"}</h3>
-                    <p>
-                        ${playerSlateGame
-                            ? "This player has a game on the slate, but no props are on the board yet."
-                            : "This player does not have a game on the current slate, so there are no props to show."}
-                    </p>
-                </article>
-            `;
+            grid.innerHTML = `<p class="player-directory-message">${playerSlateGame
+                ? "This player has a game on the slate, but no props are on the board yet."
+                : "This player does not have a game on the current slate, so there are no props to show."}</p>`;
 
         }
 
@@ -1719,14 +1712,9 @@ function renderProps() {
         .sort((a, b) => (Number(b.sportacularScore) || -1) - (Number(a.sportacularScore) || -1));
 
     if (!visibleProps.length) {
-        grid.innerHTML = `
-            <article class="trend-card empty-state">
-                <h3>${playerSlateGame ? "No Sportacular Play" : "No Open Props"}</h3>
-                <p>${playerSlateGame
-                    ? "Props are posted, but none of them are an Over or Under play."
-                    : "This player's props are for a game that is already final, postponed, or cancelled."}</p>
-            </article>
-        `;
+        grid.innerHTML = `<p class="player-directory-message">${playerSlateGame
+            ? "Props are posted, but none of them are an Over or Under play."
+            : "This player's props are for a game that is already final, postponed, or cancelled."}</p>`;
         return;
     }
 
@@ -2047,12 +2035,7 @@ function renderTrendCards() {
 
         section.hidden = false;
 
-        grid.innerHTML = `
-            <article class="trend-card empty-state">
-                <h3>No Trends Available</h3>
-                <p>Sportacular has not generated any qualifying trends for this player yet. Check back after additional games have been played.</p>
-            </article>
-        `;
+        grid.innerHTML = `<p class="player-directory-message">Sportacular has not generated any qualifying trends for this player yet. Check back after additional games have been played.</p>`;
 
         return;
 
