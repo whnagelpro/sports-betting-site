@@ -3621,12 +3621,7 @@ async function renderHomeTopGames() {
     const games = [...balancedGames.live, ...balancedGames.upcoming];
 
     if (!games.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <h3>No games available right now.</h3>
-          <p>Please check back once open games are posted.</p>
-        </div>
-      `;
+      container.innerHTML = `<p class="player-directory-message">No games available right now. Please check back once open games are posted.</p>`;
       return;
     }
 
@@ -3732,12 +3727,7 @@ const allProps = [
       currentTier === "Legend";
 
     if (visibleProps.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <h3>No free props available right now.</h3>
-          <p>Please check back once open props are posted.</p>
-        </div>
-      `;
+      container.innerHTML = `<p class="player-directory-message">No free props available right now. Please check back once open props are posted.</p>`;
       updateHomeLastUpdated();
       return;
     }
