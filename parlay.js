@@ -480,6 +480,24 @@ function renderSlip() {
 }
 
 const PARLAY_SAVE_KEY = "sportacular-parlay-slip";
+let parlaySavedSnapshot = "[]";
+
+function parlaySlipSnapshot(legs = parlayLegs) {
+  return JSON.stringify(legs);
+}
+
+function rememberParlaySave(legs = parlayLegs) {
+  parlaySavedSnapshot = parlaySlipSnapshot(legs);
+}
+
+function noteParlaySaveState() {
+  if (parlaySlipSnapshot() === parlaySavedSnapshot) {
+    const status = document.getElementById("parlay-save-status");
+    if (status && status.textContent === "Not saved yet.") parlaySaveStatus("");
+    return;
+  }
+  parlaySaveStatus("Not saved yet.");
+}
 
 function parlaySaveStatus(message) {
   const status = document.getElementById("parlay-save-status");
@@ -515,11 +533,13 @@ async function saveParlaySlip() {
   localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(parlayLegs));
   const user = await currentParlayUser();
   if (!user) {
+    rememberParlaySave();
     parlaySaveStatus("Saved on this browser. Sign in to keep this slip on your account.");
     return;
   }
   try {
     await writeAccountSlip(parlayLegs);
+    rememberParlaySave();
     parlaySaveStatus("Saved to your account. These legs will be here when you sign in.");
   } catch (error) {
     parlaySaveStatus("Saved on this browser. The account save did not go through.");
@@ -568,6 +588,7 @@ async function loadSavedParlaySlip() {
     });
     parlayLegs.splice(0, parlayLegs.length, ...kept);
     localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(kept));
+    rememberParlaySave(kept);
     if (fromAccount && removed.length) {
       try {
         await writeAccountSlip(kept);
@@ -588,6 +609,7 @@ function addLeg(leg) {
   if (parlayLegs.some(existing => existing.key === leg.key)) return;
   parlayLegs.push(leg);
   renderSlip();
+  noteParlaySaveState();
 }
 
 async function findLegs() {
@@ -687,6 +709,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("parlay-clear").addEventListener("click", async () => {
     parlayLegs.length = 0;
     await clearSavedParlaySlip();
+    rememberParlaySave([]);
     parlaySaveStatus("Slip cleared.");
     renderSlip();
   });
@@ -695,6 +718,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!button) return;
     parlayLegs.splice(Number(button.dataset.remove), 1);
     renderSlip();
+    noteParlaySaveState();
   });
   document.getElementById("parlay-manual").addEventListener("submit", event => {
     event.preventDefault();
