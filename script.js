@@ -4563,6 +4563,7 @@ function renderTeamProfileGuide(league) {
     <h3 class="guide-panel-title">How to Read This Team Profile</h3>
     <p class="guide-panel-text">Hover over any term below for a quick explanation in plain English.</p>
     <div class="guide-panel-links">
+      ${guideItem("Team", "The table on the left side of the team card. League can say NBA, NHL, MLB, or NFL. Odds and Props open that team's board. The game row says Tonight or Next game. The cell says at or vs the opponent, then the status, such as Scheduled. That row is hidden when the team has no open game.")}
       ${guideItem("League Rank", "The League Rank row in the ratings table. The page can say a place such as #4, or --.")}
       ${guideItem("Rank Score", "The Rank Score row. A 0 to 100 number for where the team sits in the league, or --.")}
       ${guideItem("Ratings", `The ratings table. Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
@@ -7076,6 +7077,36 @@ async function renderTeamSlateProps(league, teamName) {
   }
 }
 
+function renderTeamIdentity(league, teamName, tonight) {
+  const slot = document.getElementById("team-identity");
+  if (!slot || typeof profileSummaryTable !== "function") return;
+  const text = typeof slateOddsText === "function" ? slateOddsText : (value) => String(value ?? "");
+  if (!league || !teamName) {
+    slot.innerHTML = profileSummaryTable([["League", "Please choose a team."]]);
+    return;
+  }
+  const oddsLabel = league === "nfl" ? "Open odds" : "Today's odds";
+  const propsLabel = league === "nfl" ? "Open props" : "Today's props";
+  const rows = [
+    ["League", text(league.toUpperCase())],
+    ["Odds", `<a class="player-link" href="${league}-odds.html?team=${encodeURIComponent(teamName)}">${text(oddsLabel)}</a>`],
+    ["Props", `<a class="player-link" href="${league}-props.html?team=${encodeURIComponent(teamName)}">${text(propsLabel)}</a>`]
+  ];
+  if (tonight) {
+    const away = String(tonight["Away Team"] || "").trim();
+    const home = String(tonight["Home Team"] || "").trim();
+    const isAway = away.toLowerCase() === String(teamName).trim().toLowerCase();
+    const opponent = isAway ? home : away;
+    const kickoff = String(tonight.Kickoff || tonight["Start Time"] || tonight["Game Date"] || "").trim();
+    const kickoffDate = /^\d{4}-\d{2}-\d{2}/.test(kickoff)
+      ? kickoff.slice(0, 10)
+      : (Number.isNaN(new Date(kickoff).getTime()) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date(kickoff)));
+    const label = kickoffDate && kickoffDate !== getTodayDateString() ? "Next game" : "Tonight";
+    rows.push([label, `${isAway ? "at" : "vs"} ${text(opponent)} · ${text(tonight.Status || "Scheduled")}`]);
+  }
+  slot.innerHTML = `<div class="team-identity">${profileSummaryTable(rows)}</div>`;
+}
+
 async function initTeamProfilePage() {
 
   console.log("Initializing Team Profile Page...");
@@ -7090,8 +7121,7 @@ async function initTeamProfilePage() {
     document.getElementById("team-name").textContent =
       "No Team Selected";
 
-    document.getElementById("team-subtitle").textContent =
-      "Please choose a team.";
+    renderTeamIdentity("", "");
 
     return;
 
@@ -7107,38 +7137,12 @@ async function initTeamProfilePage() {
   document.getElementById("team-name").textContent =
     decodeURIComponent(team);
 
-  const teamSubtitle = document.getElementById("team-subtitle");
-  if (teamSubtitle && !document.getElementById("team-board-links")) {
-    const teamName = decodeURIComponent(team);
-    const links = document.createElement("div");
-    links.id = "team-board-links";
-    links.innerHTML = `
-      <a class="card-link" href="${league}-odds.html?team=${encodeURIComponent(teamName)}">${league === "nfl" ? "Open odds" : "Today's odds"}</a>
-      <a class="card-link" href="${league}-props.html?team=${encodeURIComponent(teamName)}">${league === "nfl" ? "Open props" : "Today's props"}</a>
-    `;
-    teamSubtitle.insertAdjacentElement("afterend", links);
-    const tonight = await teamTonight(league, teamName);
-    if (tonight) {
-      const away = String(tonight["Away Team"] || "").trim();
-      const home = String(tonight["Home Team"] || "").trim();
-      const isAway = away.toLowerCase() === teamName.trim().toLowerCase();
-      const note = document.createElement("p");
-      note.id = "team-tonight";
-      const kickoff = String(tonight.Kickoff || tonight["Start Time"] || tonight["Game Date"] || "").trim();
-      const kickoffDate = /^\d{4}-\d{2}-\d{2}/.test(kickoff)
-        ? kickoff.slice(0, 10)
-        : (Number.isNaN(new Date(kickoff).getTime()) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date(kickoff)));
-      const label = kickoffDate && kickoffDate !== getTodayDateString() ? "Next game" : "Tonight";
-      note.textContent = `${label}: ${isAway ? "at" : "vs"} ${isAway ? home : away} · ${tonight.Status || "Scheduled"}`;
-      links.insertAdjacentElement("afterend", note);
-    }
-  }
+  const teamName = decodeURIComponent(team);
+  const tonight = await teamTonight(league, teamName);
+  renderTeamIdentity(league, teamName, tonight);
 
   await renderTeamSlateOdds(league, decodeURIComponent(team));
   await renderTeamSlateProps(league, decodeURIComponent(team));
-
-  document.getElementById("team-subtitle").textContent =
-    league.toUpperCase();
 
   //-------------------------------------------------------
   // NEW CODE STARTS HERE
