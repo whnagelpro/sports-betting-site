@@ -3121,15 +3121,21 @@ transition:.2s;
 
 .mlb-team-hero {
 
-    display:flex;
+    display: grid;
 
-    justify-content:space-between;
+    grid-template-columns: minmax(240px, 0.85fr) minmax(280px, 1.15fr);
 
-    align-items:flex-start;
+    gap: 28px;
 
-    gap:28px;
+    align-items: start;
 
-    flex-wrap:wrap;
+    background: #1e293b;
+
+    border-radius: 18px;
+
+    padding: 32px;
+
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 
 }
 
@@ -3439,6 +3445,11 @@ transition:.2s;
 ===================================================== */
 
 @media (max-width: 640px) {
+    .mlb-team-hero {
+        grid-template-columns: 1fr;
+        padding: 20px;
+    }
+
     .mlb-team-right {
         width: 100%;
         min-width: 0;
