@@ -355,9 +355,7 @@ function renderTeamGameLog(games, league = "nfl") {
   if (!games || !games.length) {
 
     container.innerHTML = `
-      <div class="team-performance-empty">
-        No recent games found.
-      </div>
+      <p class="player-directory-message">No recent games found.</p>
     `;
 
     return;
@@ -376,9 +374,9 @@ function renderTeamGameLog(games, league = "nfl") {
 
     container.innerHTML = `
 
-      <div class="team-performance-table-wrap">
+      <div class="odds-table-wrap">
 
-        <table class="team-performance-table">
+        <table class="odds-table">
 
           <thead>
 
@@ -417,9 +415,9 @@ function renderTeamGameLog(games, league = "nfl") {
 
     container.innerHTML = `
 
-      <div class="team-performance-table-wrap">
+      <div class="odds-table-wrap">
 
-        <table class="team-performance-table">
+        <table class="odds-table">
 
           <thead>
 
@@ -458,9 +456,9 @@ function renderTeamGameLog(games, league = "nfl") {
 
     container.innerHTML = `
 
-      <div class="team-performance-table-wrap">
+      <div class="odds-table-wrap">
 
-        <table class="team-performance-table">
+        <table class="odds-table">
 
           <thead>
 
@@ -499,9 +497,9 @@ function renderTeamGameLog(games, league = "nfl") {
 
     container.innerHTML = `
 
-      <div class="team-performance-table-wrap">
+      <div class="odds-table-wrap">
 
-        <table class="team-performance-table">
+        <table class="odds-table">
 
           <thead>
 
@@ -4567,6 +4565,7 @@ function renderTeamProfileGuide(league) {
       ${guideItem("League Rank", "The League Rank row in the ratings table. The page can say a place such as #4, or --.")}
       ${guideItem("Rank Score", "The Rank Score row. A 0 to 100 number for where the team sits in the league, or --.")}
       ${guideItem("Ratings", `The Ratings table on the right side of the team card. Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
+      ${guideItem("Recent Performance", `The table of the last 10 games. The columns are Date, Opponent, Result, ${league === "nfl" ? "PF, PA, Pass Yds, Rush Yds, TO, and Sacks" : league === "nba" ? "PF, PA, REB, AST, 3PM, and TO" : league === "nhl" ? "GF, GA, SOG, AST, PTS, and SV" : "R, RA, Hits, HR, TB, and SO"}. ${league === "nhl" ? "Result can say W, L, OTW, SOW, OTL, or SOL, plus the score, such as W 3-1." : "Result can say W, L, or T, plus the score, such as W 24-17."} A missing number says 0. A missing date or opponent says -. If there are no games, the page says: No recent games found. If the log cannot load, the page says: Unable to load recent games right now.`)}
       ${guideItem("Record", record)}
       ${guideItem("Slate Game Odds", "The table under the team name. It lists the markets Sportacular would play for this team's open game. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
       ${guideItem("Market", "The Market column in Slate Game Odds. The page can say Total, Spread, or Moneyline.")}
@@ -8036,9 +8035,7 @@ if (teamGameLogsLoadError) {
 
   if (gameLogContainer) {
     gameLogContainer.innerHTML = `
-      <div class="team-performance-empty">
-        Unable to load recent games right now.
-      </div>
+      <p class="player-directory-message">Unable to load recent games right now.</p>
     `;
   }
 
