@@ -4785,10 +4785,7 @@ async function renderNBATrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NBA player trends available right now.</h3>
-            <p>Please check back once NBA trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No NBA player trends available right now. Please check back once NBA trend data is available.</p>
         `;
         return;
       }
@@ -4830,10 +4827,7 @@ async function renderNBATrends() {
 
       if (filteredRows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NBA trends found for this filter.</h3>
-            <p>Try changing the trend category, player, or sort order.</p>
-          </div>
+          <p class="player-directory-message">No NBA trends found for this filter. Try changing the trend category, player, or sort order.</p>
         `;
         return;
       }
@@ -4926,10 +4920,7 @@ async function renderNBATeamTrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NBA team trends available right now.</h3>
-            <p>Please check back once NBA team trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No NBA team trends available right now. Please check back once NBA team trend data is available.</p>
         `;
         return;
       }
@@ -4971,10 +4962,7 @@ async function renderNBATeamTrends() {
 
       if (filteredRows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NBA team trends found for this filter.</h3>
-            <p>Try changing the team, trend category, or sort order.</p>
-          </div>
+          <p class="player-directory-message">No NBA team trends found for this filter. Try changing the team, trend category, or sort order.</p>
         `;
         return;
       }
@@ -5085,10 +5073,7 @@ async function renderNHLTrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NHL player trends available right now.</h3>
-            <p>Please check back once NHL trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No NHL player trends available right now. Please check back once NHL trend data is available.</p>
         `;
         return;
       }
@@ -5130,10 +5115,7 @@ async function renderNHLTrends() {
 
       if (filteredRows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NHL trends found for this filter.</h3>
-            <p>Try changing the trend category, player, or sort order.</p>
-          </div>
+          <p class="player-directory-message">No NHL trends found for this filter. Try changing the trend category, player, or sort order.</p>
         `;
         return;
       }
@@ -5226,10 +5208,7 @@ async function renderNHLTeamTrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NHL team trends available right now.</h3>
-            <p>Please check back once NHL team trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No NHL team trends available right now. Please check back once NHL team trend data is available.</p>
         `;
         return;
       }
@@ -5271,10 +5250,7 @@ async function renderNHLTeamTrends() {
 
       if (filteredRows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NHL team trends found for this filter.</h3>
-            <p>Try changing the team, trend category, or sort order.</p>
-          </div>
+          <p class="player-directory-message">No NHL team trends found for this filter. Try changing the team, trend category, or sort order.</p>
         `;
         return;
       }
@@ -5538,10 +5514,7 @@ async function renderMLBTeamTrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No MLB team trends available right now.</h3>
-            <p>Please check back once MLB team trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No MLB team trends available right now. Please check back once MLB team trend data is available.</p>
         `;
         return;
       }
@@ -5583,10 +5556,7 @@ async function renderMLBTeamTrends() {
 
       if (filteredRows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No MLB team trends found for this filter.</h3>
-            <p>Try changing the team, trend category, or sort order.</p>
-          </div>
+          <p class="player-directory-message">No MLB team trends found for this filter. Try changing the team, trend category, or sort order.</p>
         `;
         return;
       }
@@ -5689,10 +5659,7 @@ async function renderMLBTrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No MLB player trends available right now.</h3>
-            <p>Please check back once MLB trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No MLB player trends available right now. Please check back once MLB trend data is available.</p>
         `;
         return;
       }
@@ -5734,10 +5701,7 @@ async function renderMLBTrends() {
 
       if (filteredRows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No MLB trends found for this filter.</h3>
-            <p>Try changing the trend category, player, or sort order.</p>
-          </div>
+          <p class="player-directory-message">No MLB trends found for this filter. Try changing the trend category, player, or sort order.</p>
         `;
         return;
       }
@@ -5870,10 +5834,7 @@ async function renderNFLTrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NFL player trends available right now.</h3>
-            <p>Please check back once NFL trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No NFL player trends available right now. Please check back once NFL trend data is available.</p>
         `;
         return;
       }
@@ -5958,13 +5919,7 @@ async function renderNFLTrends() {
 
       if (!filteredRows.length) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NFL player trends found.</h3>
-            <p>
-              Try changing the player, trend category,
-              or sort order.
-            </p>
-          </div>
+          <p class="player-directory-message">No NFL player trends found. Try changing the player, trend category, or sort order.</p>
         `;
 
         return;
@@ -6099,10 +6054,7 @@ async function renderNFLTeamTrends() {
 
       if (rows.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NFL team trends available right now.</h3>
-            <p>Please check back once NFL team trend data is available.</p>
-          </div>
+          <p class="player-directory-message">No NFL team trends available right now. Please check back once NFL team trend data is available.</p>
         `;
         return;
       }
@@ -6187,13 +6139,7 @@ async function renderNFLTeamTrends() {
 
       if (!filteredRows.length) {
         container.innerHTML = `
-          <div class="empty-state">
-            <h3>No NFL team trends found.</h3>
-            <p>
-              Try changing the team, trend category,
-              or sort order.
-            </p>
-          </div>
+          <p class="player-directory-message">No NFL team trends found. Try changing the team, trend category, or sort order.</p>
         `;
 
         return;
