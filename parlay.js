@@ -438,6 +438,42 @@ function renderSlip() {
   `;
 }
 
+const PARLAY_SAVE_KEY = "sportacular-parlay-slip";
+
+function parlaySaveStatus(message) {
+  const status = document.getElementById("parlay-save-status");
+  if (!status) return;
+  status.hidden = !message;
+  status.textContent = message || "";
+}
+
+function saveParlaySlip() {
+  if (!parlayLegs.length) {
+    parlaySaveStatus("Add a leg before saving.");
+    return;
+  }
+  localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(parlayLegs));
+  parlaySaveStatus("Saved on this browser. These legs will be here when you come back.");
+}
+
+function clearSavedParlaySlip() {
+  localStorage.removeItem(PARLAY_SAVE_KEY);
+}
+
+function loadSavedParlaySlip() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PARLAY_SAVE_KEY) || "[]");
+    if (!Array.isArray(saved) || !saved.length) return;
+    const legs = saved.filter(leg => leg && leg.key && americanToDecimal(leg.odds));
+    if (!legs.length) return;
+    parlayLegs.splice(0, parlayLegs.length, ...legs);
+    renderSlip();
+    parlaySaveStatus("Saved slip loaded.");
+  } catch (error) {
+    clearSavedParlaySlip();
+  }
+}
+
 function addLeg(leg) {
   if (parlayLegs.some(existing => existing.key === leg.key)) return;
   parlayLegs.push(leg);
@@ -518,6 +554,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (event.key === "Enter") findLegs();
   });
   const parlayQuery = new URLSearchParams(window.location.search);
+  loadSavedParlaySlip();
   const requestedSearch = parlayQuery.get("q");
   if (requestedSearch || parlayQuery.get("game") || parlayQuery.get("player")) {
     const leagueSelect = document.getElementById("parlay-league");
@@ -536,8 +573,11 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     findLegs();
   }
+  document.getElementById("parlay-save").addEventListener("click", saveParlaySlip);
   document.getElementById("parlay-clear").addEventListener("click", () => {
     parlayLegs.length = 0;
+    clearSavedParlaySlip();
+    parlaySaveStatus("Slip cleared.");
     renderSlip();
   });
   document.getElementById("parlay-slip").addEventListener("click", event => {

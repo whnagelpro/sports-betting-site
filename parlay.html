@@ -102,7 +102,7 @@
               <span class="hover-guide-term">Leg</span>
               <div class="hover-guide-tooltip">
                 <strong>Leg</strong><br>
-                A row in the results table or the slip. An odds row shows League, Matchup, Market, Side, and Line. A prop row shows League, Player, Prop, Side, and Line. The slip shows both, and a cell that does not apply says —. Side can say Over, Under, or a team name. A moneyline line says —. A typed leg puts the description in Matchup and can say MANUAL. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the search finds one leg, it goes on the slip. If it finds more than one, the list stays so you can choose. A game that has not started can be added, including a later date. Remove stays pinned on the right of the slip while the other columns scroll.
+                A row in the results table or the slip. An odds row shows League, Matchup, Market, Side, and Line. A prop row shows League, Player, Prop, Side, and Line. The slip shows both, and a cell that does not apply says —. Side can say Over, Under, or a team name. A moneyline line says —. A typed leg puts the description in Matchup and can say MANUAL. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. If the search finds one leg, it goes on the slip. If it finds more than one, the list stays so you can choose. A game that has not started can be added, including a later date. Remove stays pinned on the right of the slip while the other columns scroll. Save keeps the current legs on this browser. Clear removes the slip and the saved copy.
               </div>
             </div>
             <div class="hover-guide-item">
@@ -244,8 +244,12 @@
       <div class="parlay-panel">
         <div class="parlay-slip-head">
           <h2>Parlay Slip</h2>
-          <button id="parlay-clear" type="button">Clear</button>
+          <div class="parlay-slip-actions">
+            <button id="parlay-save" type="button">Save</button>
+            <button id="parlay-clear" type="button">Clear</button>
+          </div>
         </div>
+        <p id="parlay-save-status" class="parlay-note" hidden></p>
         <div id="parlay-slip" class="parlay-slip"></div>
         <p id="parlay-correlation" class="parlay-warning" hidden>Two or more legs are from the same game. Those results are correlated, so the multiplied probability is not independent.</p>
         <div id="parlay-summary" class="parlay-summary"></div>

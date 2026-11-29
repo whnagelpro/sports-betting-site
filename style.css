@@ -148,6 +148,12 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+}
+
+.parlay-slip-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .parlay-note {
