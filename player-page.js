@@ -1265,17 +1265,18 @@ function featuredConfidence(prop) {
 function setFeaturedParlay(prop) {
     const link = document.getElementById("top-prop-add");
     if (!link) return;
-    if (!prop || playerGameHasStarted || typeof parlayPropQuery !== "function") {
+    if (!prop || playerGameHasStarted || typeof parlayPropHref !== "function") {
         link.hidden = true;
         return;
     }
-    const query = parlayPropQuery({
+    link.href = parlayPropHref({
         propType: prop.propType || prop.displayName,
         line: prop.line,
         recommendation: prop.analytics?.recommendation ?? prop.recommendation,
-        sportsbook: prop.sportsbook
-    }, player?.hero?.name || "");
-    link.href = `parlay.html?league=${encodeURIComponent(currentLeague)}&board=props&q=${encodeURIComponent(query)}`;
+        sportsbook: prop.sportsbook,
+        playerId: currentPlayerId,
+        gameId: prop.gameId || ""
+    }, currentLeague, player?.hero?.name || "");
     link.hidden = false;
 }
 
@@ -1689,14 +1690,16 @@ function renderProps() {
         const line = hasValue(prop.line) ? prop.line : "-";
         const odds = hasValue(prop.odds) ? prop.odds : "-";
         const edge = formatEdgePercent(prop.sportacularEdge ?? analytics.modelEdge ?? prop.modelEdge);
-        const parlay = playerGameHasStarted || typeof parlayPropQuery !== "function"
+        const parlay = playerGameHasStarted || typeof parlayPropHref !== "function"
             ? ""
-            : `<a class="table-add-link" href="parlay.html?league=${encodeURIComponent(currentLeague)}&board=props&q=${encodeURIComponent(parlayPropQuery({
+            : `<a class="table-add-link" href="${parlayPropHref({
                 propType: prop.propType || prop.displayName,
                 line: prop.line,
                 recommendation,
-                sportsbook: prop.sportsbook
-            }, player.hero?.name || ""))}">Add</a>`;
+                sportsbook: prop.sportsbook,
+                playerId: currentPlayerId,
+                gameId: prop.gameId || ""
+            }, currentLeague, player.hero?.name || "")}">Add</a>`;
         return `
             <tr>
                 <td>${prop.displayName || prop.propType || "Prop"}</td>

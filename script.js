@@ -1993,6 +1993,33 @@ function parlayPropQuery(prop, playerName) {
   return `${name} ${propType} ${shownLine} ${side} ${book}`.replace(/\s+/g, " ").trim();
 }
 
+function parlayOddsHref(game, rank, league) {
+  const params = new URLSearchParams({
+    league: league || "",
+    board: "odds",
+    game: game?.gameId || "",
+    market: rank?.market || "",
+    side: rank?.side || "",
+    book: game?.vendor || "",
+    q: parlayOddsQuery(game, rank)
+  });
+  return `parlay.html?${params.toString()}`;
+}
+
+function parlayPropHref(prop, league, playerName) {
+  const params = new URLSearchParams({
+    league: league || prop?.league || "",
+    board: "props",
+    game: prop?.gameId || "",
+    player: prop?.playerId || "",
+    prop: prop?.propType || prop?.displayName || "",
+    side: prop?.bestSide || prop?.betType || prop?.recommendation || "",
+    book: prop?.vendor || prop?.sportsbook || "",
+    q: parlayPropQuery(prop, playerName)
+  });
+  return `parlay.html?${params.toString()}`;
+}
+
 function parlayAddLink(href) {
   return `<a class="table-add-link" href="${href}">Add</a>`;
 }
@@ -2029,7 +2056,7 @@ function oddsBoardRow(game, rank, league) {
       <td>${slateOddsText(parts.odds)}</td>
       <td>${formatSportacularScore(rank.sportacularScore)}</td>
       <td>${slateOddsText(displayBook(game.vendor))}</td>
-      <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(parlayOddsQuery(game, rank))}`)}</td>
+      <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(parlayOddsHref(game, rank, league))}</td>
     </tr>
   `;
 }
@@ -2253,10 +2280,9 @@ function createPropCard(prop) {
   const playerTitle = prop.playerId && prop.league
     ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${slateOddsText(fullName)}</a>`
     : slateOddsText(fullName);
-  const parlayQuery = parlayPropQuery(prop, fullName);
   const parlayLink = gameHasStarted(prop.scheduleStatus)
     ? ""
-    : parlayAddLink(`parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(parlayQuery)}`);
+    : parlayAddLink(parlayPropHref(prop, prop.league || ""));
   const matchup = prop.awayTeam && prop.homeTeam
     ? matchupLinks(prop.league, prop.awayTeam, prop.homeTeam)
     : "—";
@@ -3551,7 +3577,7 @@ async function renderHomeSpotlights() {
           <td>${formatSportacularScore(rank?.sportacularScore)}</td>
           <td class="${getEVClass(rank?.ev)}">${formatEV(rank?.ev)}</td>
           <td>${displayBook(game.vendor)}</td>
-          <td>${!rank || gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(parlayOddsQuery(game, rank))}`)}</td>
+          <td>${!rank || gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(parlayOddsHref(game, rank, league))}</td>
         </tr>
       `;
     };
@@ -3576,7 +3602,7 @@ async function renderHomeSpotlights() {
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
           <td>${displayBook(prop.vendor)}</td>
-          <td>${gameHasStarted(prop.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=props&q=${encodeURIComponent(parlayPropQuery(prop))}`)}</td>
+          <td>${gameHasStarted(prop.scheduleStatus) ? "" : parlayAddLink(parlayPropHref(prop, league))}</td>
         </tr>
       `;
     };
@@ -3657,7 +3683,7 @@ async function renderHomeTopGames() {
                   <td>${formatSportacularScore(rank.sportacularScore)}</td>
                   <td class="${getEVClass(rank.ev)}">${formatEV(rank.ev)}</td>
                   <td>${displayBook(game.vendor)}</td>
-                  <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(game.league || "")}&board=odds&q=${encodeURIComponent(parlayOddsQuery(game, rank))}`)}</td>
+                  <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(parlayOddsHref(game, rank, game.league || ""))}</td>
                 </tr>
               `;
               }).join("")}
@@ -3749,7 +3775,7 @@ const allProps = [
           <td>${formatSportacularScore(prop.sportacularScore)}</td>
           <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
           <td>${displayBook(prop.vendor)}</td>
-          <td>${locked || gameHasStarted(prop.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(prop.league || "")}&board=props&q=${encodeURIComponent(parlayPropQuery(prop))}`)}</td>
+          <td>${locked || gameHasStarted(prop.scheduleStatus) ? "" : parlayAddLink(parlayPropHref(prop, prop.league || ""))}</td>
         </tr>
       `;
     };
@@ -6896,7 +6922,7 @@ async function slateOddsMarkup(league, teamName, subject) {
               <td>${slateOddsText(row.odds)}</td>
               <td>${formatSportacularScore(row.score)}</td>
               <td>${slateOddsText(displayBook(row.book))}</td>
-              <td>${gameHasStarted(row.game.scheduleStatus) ? "" : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(parlayOddsQuery(row.game, row.rank))}`)}</td>
+              <td>${gameHasStarted(row.game.scheduleStatus) ? "" : parlayAddLink(parlayOddsHref(row.game, row.rank, league))}</td>
             </tr>
           `).join("")}
         </tbody>
@@ -7019,7 +7045,7 @@ async function renderTeamSlateProps(league, teamName) {
                 : "—";
               const add = gameHasStarted(prop.scheduleStatus)
                 ? ""
-                : parlayAddLink(`parlay.html?league=${encodeURIComponent(league)}&board=props&q=${encodeURIComponent(parlayPropQuery(prop, playerName))}`);
+                : parlayAddLink(parlayPropHref(prop, league, playerName));
               return `
                 <tr>
                   <td>${playerCell}</td>
