@@ -69,10 +69,10 @@ function renderPlayerProfileGuide() {
             ${guideItem("Model Edge", "The EV column on the featured play and in All Player Props. The page can say a percent such as 10.0%, or -.")}
             ${guideItem("Best Prop", "The Best Prop row. The name of the prop Sportacular ranks first for this player, or -.")}
             ${guideItem("Suggested Play", "The Suggested Play row. The page can say Over or Under plus the line, such as Over 24.5, or -.")}
-            ${guideItem("Sportsbook", "The Book column on the featured play and in All Player Props. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
+            ${guideItem("Sportsbook", "The Book column on the featured play and in All Player Props. The page can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet.")}
             ${guideItem("Line", "The Line column on the featured play and in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
             ${guideItem("Odds", "The Odds column on the featured play and in All Player Props. The page can say an American price such as -115 or +120, or -.")}
-            ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
+            ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
             ${guideItem("Featured Play", "The one-row table at the top of Today's Player Props. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. Add opens the parlay page when the game has not started, and is hidden once it has. View Trends jumps to Current Player Trends.")}
             ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll.")}
             ${guideItem("Prop", "The Prop column on the featured play and in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards. The featured play can also say No Recommended Play.")}
@@ -2063,19 +2063,13 @@ function renderTrendCards() {
 // ------------------------------------------------------
 
 function formatProfileBook(value) {
-    const raw = String(value || "").trim().toLowerCase().replace(/[\s_-]/g, "");
-    const names = {
-        draftkings: "DraftKings",
-        fanduel: "FanDuel",
-        betmgm: "BetMGM",
-        caesars: "Caesars",
-        kalshi: "Kalshi",
-        pointsbet: "PointsBet",
-        betrivers: "BetRivers",
-        espnbet: "ESPN BET"
-    };
+    const raw = String(value || "").trim();
     if (!raw) return "-";
-    return names[raw] || String(value).replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+    if (typeof displayBook === "function") {
+        const named = displayBook(raw);
+        return named === "—" ? "-" : named;
+    }
+    return raw;
 }
 
 function formatEdgePercent(value) {

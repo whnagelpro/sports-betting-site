@@ -3330,14 +3330,20 @@ function topPropByScore(props) {
 function displayBook(vendor) {
   const value = String(vendor || "").trim();
   const names = {
-    draftkings: "DraftKings",
-    fanduel: "FanDuel",
+    ballybet: "Bally Bet",
     betmgm: "BetMGM",
+    betparx: "BetParx",
+    betrivers: "BetRivers",
+    betway: "Betway",
     caesars: "Caesars",
+    draftkings: "DraftKings",
+    espnbet: "ESPN BET",
+    fanatics: "Fanatics",
+    fanduel: "FanDuel",
     kalshi: "Kalshi",
     pointsbet: "PointsBet",
-    betrivers: "BetRivers",
-    espnbet: "ESPN BET"
+    polymarket: "Polymarket",
+    rebet: "Rebet"
   };
   return names[value.toLowerCase().replace(/[\s_-]/g, "")] || value || "—";
 }
@@ -4567,9 +4573,9 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Line", "The Line column in Slate Game Odds. The page can say a number such as 224.5 or -3.5. A moneyline says —. A missing line says N/A.")}
       ${guideItem("Odds", "The Odds column in Slate Game Odds. The American price for that side. The page can say a price such as -110 or +150, or N/A.")}
       ${guideItem("Score", "The Score column in Slate Game Odds. The 0 to 100 Sportacular Score for that market. The page can say a number such as 82.4, or —.")}
-      ${guideItem("Book", "The Book column in Slate Game Odds and All Player Props. The page can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET.")}
+      ${guideItem("Book", "The Book column in Slate Game Odds and All Player Props. The page can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet.")}
       ${guideItem("Add", "The Add button on a Slate Game Odds row and an All Player Props row. It opens the parlay page with that side ready to add. The cell is blank once the game has started. Add stays pinned on the right while the other columns scroll.")}
-      ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is the Model Edge percent, such as 10.0%, or —. Book can say DraftKings, FanDuel, BetMGM, Caesars, Kalshi, PointsBet, BetRivers, or ESPN BET. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
+      ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is the Model Edge percent, such as 10.0%, or —. Book can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
       ${guideItem("Rating Tier", "The Rating Tier row. The page can say Elite, Strong, Average, Below Average, Weak, or --.")}
       ${guideItem("Rating Notes", `The Rating Notes row. The page can say ${notes}`)}
       ${guideItem("Season Snapshot", "The season table under the ratings. Team is what the team produced. Opponents is what the other team did in those same games. Use the View menu for Season totals or Per game. Open either section to see its table. A missing number says --.")}

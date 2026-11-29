@@ -363,18 +363,8 @@ function scoreParlay(legs) {
 }
 
 function parlayBook(vendor) {
-  const value = String(vendor || "").trim();
-  const names = {
-    draftkings: "DraftKings",
-    fanduel: "FanDuel",
-    betmgm: "BetMGM",
-    caesars: "Caesars",
-    kalshi: "Kalshi",
-    pointsbet: "PointsBet",
-    betrivers: "BetRivers",
-    espnbet: "ESPN BET"
-  };
-  return names[value.toLowerCase().replace(/[\s_-]/g, "")] || value || "—";
+  if (typeof displayBook === "function") return displayBook(vendor);
+  return String(vendor || "").trim() || "—";
 }
 
 function formatOdds(odds) {
