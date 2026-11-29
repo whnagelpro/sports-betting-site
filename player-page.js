@@ -73,7 +73,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Line", "The Line column on the featured play and in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
             ${guideItem("Odds", "The Odds column on the featured play and in All Player Props. The page can say an American price such as -115 or +120, or -.")}
             ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
-            ${guideItem("Featured Play", "The one-row table at the top of Today's Player Props. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. Add opens the parlay page when the game has not started, and is hidden once it has. View Trends jumps to Current Player Trends.")}
+            ${guideItem("Featured Play", `The one-row table at the top of ${currentLeague === "nfl" ? "Open Player Props" : "Today's Player Props"}. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. Add opens the parlay page when the game has not started, and is hidden once it has. View Trends jumps to Current Player Trends.`)}
             ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll.")}
             ${guideItem("Prop", "The Prop column on the featured play and in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards. The featured play can also say No Recommended Play.")}
             ${guideItem("Side", "The Side column on the featured play and in All Player Props. The page can say Over, Under, or No Play.")}
@@ -173,7 +173,9 @@ function applyLeagueLabels(labels) {
         backText: "backLink",
         footerTitle: "footerTitle",
         footerSubtitle: "footerSubtitle",
-        footerButton: "footerButton"
+        footerButton: "footerButton",
+        propsEyebrow: "propsEyebrow",
+        propsHeading: "propsHeading"
     };
 
     Object.entries(ids).forEach(([key, id]) => {
@@ -237,9 +239,11 @@ function getLeagueLabels(league) {
                 backText: "← Back to NFL Player Props",
                 footerTitle: "Continue Exploring NFL Player Props",
                 footerSubtitle:
-                    "View every available NFL player prop, sportsbook, expected value, and trend from today's slate.",
+                    "View every available NFL player prop, sportsbook, expected value, and trend from the open slate.",
                 footerButton:
-                    "← Back to NFL Player Props"
+                    "← Back to NFL Player Props",
+                propsEyebrow: "OPEN PROPS",
+                propsHeading: "Open Player Props"
             };
 
         case "nba":
@@ -250,7 +254,9 @@ function getLeagueLabels(league) {
                 footerSubtitle:
                     "View every available NBA player prop, sportsbook, expected value, and trend from today's slate.",
                 footerButton:
-                    "← Back to NBA Player Props"
+                    "← Back to NBA Player Props",
+                propsEyebrow: "TODAY'S PROPS",
+                propsHeading: "Today's Player Props"
             };
 
         case "nhl":
@@ -261,7 +267,9 @@ function getLeagueLabels(league) {
                 footerSubtitle:
                     "View every available NHL player prop, sportsbook, expected value, and trend from today's slate.",
                 footerButton:
-                    "← Back to NHL Player Props"
+                    "← Back to NHL Player Props",
+                propsEyebrow: "TODAY'S PROPS",
+                propsHeading: "Today's Player Props"
             };
 
         default:
@@ -272,7 +280,9 @@ function getLeagueLabels(league) {
                 footerSubtitle:
                     "View every available MLB player prop, sportsbook, expected value, and trend from today's slate.",
                 footerButton:
-                    "← Back to MLB Player Props"
+                    "← Back to MLB Player Props",
+                propsEyebrow: "TODAY'S PROPS",
+                propsHeading: "Today's Player Props"
             };
 
     }
