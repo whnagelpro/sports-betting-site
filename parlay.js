@@ -473,13 +473,13 @@ function renderSlip() {
     <div class="odds-table-wrap">
       <table class="odds-table odds-summary-table">
         <tbody>
-          <tr><th scope="row">Parlay odds</th><td>${formatOdds(result.american)}</td></tr>
-          <tr><th scope="row">Decimal odds</th><td>${result.decimal.toFixed(2)}</td></tr>
-          <tr><th scope="row">Implied probability</th><td>${formatPercent(result.implied)}</td></tr>
-          <tr><th scope="row">Model probability</th><td>${formatPercent(result.probability)}</td></tr>
-          <tr><th scope="row">Combined hit rate</th><td>${formatPercent(combinedHitRate)}</td></tr>
-          <tr><th scope="row">Expected value</th><td>${formatSigned(result.ev)}</td></tr>
-          <tr><th scope="row">Price edge</th><td>${formatPercent(result.priceEdge)}</td></tr>
+          <tr><th scope="row">Parlay Odds</th><td>${formatOdds(result.american)}</td></tr>
+          <tr><th scope="row">Decimal Odds</th><td>${result.decimal.toFixed(2)}</td></tr>
+          <tr><th scope="row">Implied Probability</th><td>${formatPercent(result.implied)}</td></tr>
+          <tr><th scope="row">Model Probability</th><td>${formatPercent(result.probability)}</td></tr>
+          <tr><th scope="row">Combined Hit Rate</th><td>${formatPercent(combinedHitRate)}</td></tr>
+          <tr><th scope="row">Expected Value</th><td>${formatSigned(result.ev)}</td></tr>
+          <tr><th scope="row">Price Edge</th><td>${formatPercent(result.priceEdge)}</td></tr>
           <tr><th scope="row">Sportacular Score</th><td>${Number.isFinite(result.score) ? result.score.toFixed(1) : "—"}</td></tr>
           <tr><th scope="row">Result</th><td class="${result.side === "Play" ? "play" : "no-play"}">${result.side}</td></tr>
         </tbody>

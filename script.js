@@ -2153,7 +2153,7 @@ function createBetCard(game, tierName = "Rookie", league = "nba") {
               </tr>
             </tbody>
           </table>
-          ${isPlay && !gameHasStarted(game.scheduleStatus) ? `<a class="card-link" href="parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(headline?.bet || `${game.awayTeam} at ${game.homeTeam}`)}">Add best side to parlay</a>` : ""}
+          ${isPlay && !gameHasStarted(game.scheduleStatus) ? `<a class="card-link" href="parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(headline?.bet || `${game.awayTeam} at ${game.homeTeam}`)}">Add Best Side to Parlay</a>` : ""}
         </div>
       </div>
 
@@ -2961,7 +2961,7 @@ async function renderOddsPage(pageKey) {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading ${config.emptyLabel} odds...</h3>
+      <h3>Loading ${config.emptyLabel} Odds...</h3>
       <p>Please wait while live game odds are pulled in.</p>
     </div>
   `;
@@ -3064,7 +3064,7 @@ async function renderOddsPage(pageKey) {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load ${config.emptyLabel} odds right now.</h3>
+        <h3>Unable to Load ${config.emptyLabel} Odds Right Now.</h3>
         <p>Please try again in a moment or check your data source.</p>
       </div>
     `;
@@ -3110,7 +3110,7 @@ async function renderPropsPage(pageKey) {
 
   container.innerHTML = `
   <div class="empty-state">
-    <h3>Loading ${config.emptyLabel} props...</h3>
+    <h3>Loading ${config.emptyLabel} Props...</h3>
     <p>Please wait while live player props are pulled in.</p>
   </div>
 `;
@@ -3273,7 +3273,7 @@ container.innerHTML = `
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Unable to load ${config.emptyLabel} props right now.</h3>
+      <h3>Unable to Load ${config.emptyLabel} Props Right Now.</h3>
       <p>Please try again in a moment or check your data source.</p>
     </div>
   `;
@@ -3675,7 +3675,7 @@ async function renderHomeTopGames() {
     console.error("Home top games render error:", error);
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load top games right now.</h3>
+        <h3>Unable to Load Top Games Right Now.</h3>
         <p>Please try again later.</p>
       </div>
     `;
@@ -3809,7 +3809,7 @@ const allProps = [
     console.error("Home top props render error:", error);
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load top props right now.</h3>
+        <h3>Unable to Load Top Props Right Now.</h3>
         <p>Please try again later.</p>
       </div>
     `;
@@ -3832,7 +3832,7 @@ async function renderTopBetOfTheDay() {
     if (allGames.length === 0) {
       container.innerHTML = `
         <div class="empty-state">
-          <h3>No top bet available yet.</h3>
+          <h3>No Top Bet Available Yet.</h3>
           <p>Once today's data is live, the strongest bet will appear here.</p>
         </div>
       `;
@@ -3863,7 +3863,7 @@ async function renderTopBetOfTheDay() {
     console.error("Top bet render error:", error);
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load top bet right now.</h3>
+        <h3>Unable to Load Top Bet Right Now.</h3>
         <p>Please check your live sheet data connection.</p>
       </div>
     `;
@@ -4741,7 +4741,7 @@ async function renderNBATrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading NBA trends...</h3>
+      <h3>Loading NBA Trends...</h3>
       <p>Please wait while recent trend data is pulled in.</p>
     </div>
   `;
@@ -4841,7 +4841,7 @@ async function renderNBATrends() {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load NBA trends right now.</h3>
+        <h3>Unable to Load NBA Trends Right Now.</h3>
         <p>Please check your published NBA Player Trends CSV.</p>
       </div>
     `;
@@ -4876,7 +4876,7 @@ async function renderNBATeamTrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading NBA team trends...</h3>
+      <h3>Loading NBA Team Trends...</h3>
       <p>Please wait while recent team trend data is pulled in.</p>
     </div>
   `;
@@ -4976,7 +4976,7 @@ async function renderNBATeamTrends() {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load NBA team trends right now.</h3>
+        <h3>Unable to Load NBA Team Trends Right Now.</h3>
         <p>Please check your published NBA Team Trends CSV.</p>
       </div>
     `;
@@ -5029,7 +5029,7 @@ async function renderNHLTrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading NHL trends...</h3>
+      <h3>Loading NHL Trends...</h3>
       <p>Please wait while recent trend data is pulled in.</p>
     </div>
   `;
@@ -5129,7 +5129,7 @@ async function renderNHLTrends() {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load NHL trends right now.</h3>
+        <h3>Unable to Load NHL Trends Right Now.</h3>
         <p>Please check your published NHL Player Trends CSV.</p>
       </div>
     `;
@@ -5164,7 +5164,7 @@ async function renderNHLTeamTrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading NHL team trends...</h3>
+      <h3>Loading NHL Team Trends...</h3>
       <p>Please wait while recent team trend data is pulled in.</p>
     </div>
   `;
@@ -5264,7 +5264,7 @@ async function renderNHLTeamTrends() {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load NHL team trends right now.</h3>
+        <h3>Unable to Load NHL Team Trends Right Now.</h3>
         <p>Please check your published NHL Team Trends CSV.</p>
       </div>
     `;
@@ -5379,7 +5379,7 @@ async function renderMLBTopPlayerTrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading top MLB player trends...</h3>
+      <h3>Loading Top MLB Player Trends...</h3>
     </div>
   `;
 
@@ -5406,7 +5406,7 @@ async function renderMLBTopTeamTrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading top MLB team trends...</h3>
+      <h3>Loading Top MLB Team Trends...</h3>
     </div>
   `;
 
@@ -5470,7 +5470,7 @@ async function renderMLBTeamTrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading MLB team trends...</h3>
+      <h3>Loading MLB Team Trends...</h3>
       <p>Please wait while recent team trend data is pulled in.</p>
     </div>
   `;
@@ -5570,7 +5570,7 @@ async function renderMLBTeamTrends() {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load MLB team trends right now.</h3>
+        <h3>Unable to Load MLB Team Trends Right Now.</h3>
         <p>Please check your published MLB Team Trends CSV.</p>
       </div>
     `;
@@ -5615,7 +5615,7 @@ async function renderMLBTrends() {
 
   container.innerHTML = `
     <div class="empty-state">
-      <h3>Loading MLB trends...</h3>
+      <h3>Loading MLB Trends...</h3>
       <p>Please wait while recent trend data is pulled in.</p>
     </div>
   `;
@@ -5715,7 +5715,7 @@ async function renderMLBTrends() {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load MLB trends right now.</h3>
+        <h3>Unable to Load MLB Trends Right Now.</h3>
         <p>Please check your published MLB Player Trends CSV.</p>
       </div>
     `;
@@ -5958,7 +5958,7 @@ async function renderNFLTrends() {
 
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Unable to load NFL player trends right now.</h3>
+        <h3>Unable to Load NFL Player Trends Right Now.</h3>
         <p>
           Please try again in a moment or check your data source.
         </p>
@@ -6179,7 +6179,7 @@ async function renderNFLTeamTrends() {
     container.innerHTML = `
       <div class="empty-state">
         <h3>
-          Unable to load NFL team trends right now.
+          Unable to Load NFL Team Trends Right Now.
         </h3>
         <p>
           Please check your published NFL Team Trends CSV.
@@ -7000,8 +7000,8 @@ function renderTeamIdentity(league, teamName, tonight) {
     slot.innerHTML = profileSummaryTable([["League", "Please choose a team."]]);
     return;
   }
-  const oddsLabel = league === "nfl" ? "Open odds" : "Today's odds";
-  const propsLabel = league === "nfl" ? "Open props" : "Today's props";
+  const oddsLabel = league === "nfl" ? "Open Odds" : "Today's Odds";
+  const propsLabel = league === "nfl" ? "Open Props" : "Today's Props";
   const rows = [
     ["League", text(league.toUpperCase())],
     ["Odds", `<a class="player-link" href="${league}-odds.html?team=${encodeURIComponent(teamName)}">${text(oddsLabel)}</a>`],

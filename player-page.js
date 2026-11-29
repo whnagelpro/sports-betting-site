@@ -91,7 +91,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Above Season", "The Above Season column in Current Player Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
             ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
             ${guideItem("Risk Tier", "The Risk column in Current Player Trends. The page can say Low, Medium, or High.")}
-            ${guideItem("Season production", currentLeague === "nfl"
+            ${guideItem("Season Production", currentLeague === "nfl"
                 ? "The table on the right side of the player card. Use the View menu to switch between Season totals and Per game. A quarterback shows passing and rushing. A running back shows rushing and receiving. A receiver or tight end shows receiving and rushing. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A missing number says —."
                 : currentLeague === "nba"
                 ? "The table on the right side of the player card. The stats are Games, Points, Rebounds, Assists, Threes, and PRA. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —."
@@ -171,12 +171,12 @@ async function initPlayerPage() {
             if (error?.status === 404) {
 
                 playerName.textContent =
-                    "Player not found.";
+                    "Player Not Found.";
 
             } else {
 
                 playerName.textContent =
-                    "Unable to load player right now.";
+                    "Unable to Load Player Right Now.";
 
             }
 
@@ -332,7 +332,7 @@ async function fetchPlayer() {
     if (response.status === 404) {
 
         const error =
-            new Error("Player not found.");
+            new Error("Player Not Found.");
 
         error.status = 404;
 
@@ -1599,7 +1599,7 @@ function renderProps() {
             link.id = "player-board-link";
             link.className = "card-link";
             link.href = `${currentLeague}-props.html?player=${encodeURIComponent(player.hero.name)}`;
-            link.textContent = "All props on the board";
+            link.textContent = "All Props on the Board";
             header.appendChild(link);
         }
     }
