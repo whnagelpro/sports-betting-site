@@ -3032,22 +3032,12 @@ async function renderOddsPage(pageKey) {
       setOddsFiltersDisabled(config, false);
 
       if (games.length === 0) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <h3>No ${config.emptyLabel} games ${pageKey === "nfl" ? "on the open slate" : "available today"}.</h3>
-            <p>Check back later for upcoming game odds.</p>
-          </div>
-        `;
+        container.innerHTML = `<p class="player-directory-message">No ${config.emptyLabel} games ${pageKey === "nfl" ? "on the open slate" : "available today"}. Check back later for upcoming game odds.</p>`;
         return;
       }
 
       if (filteredGames.length === 0) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <h3>No ${config.emptyLabel} odds found for this filter.</h3>
-            <p>Try changing the game or sportsbook filters.</p>
-          </div>
-        `;
+        container.innerHTML = `<p class="player-directory-message">No ${config.emptyLabel} odds found for this filter. Try changing the game or sportsbook filters.</p>`;
         return;
       }
 
@@ -3218,22 +3208,12 @@ async function renderPropsPage(pageKey) {
 setPropsFiltersDisabled(config, !currentRules.showPlayerProps);
 
 if (props.length === 0) {
-  container.innerHTML = `
-    <div class="empty-state">
-      <h3>No ${config.emptyLabel} props ${pageKey === "nfl" ? "on the open slate" : "available today"}.</h3>
-      <p>${pageKey === "nfl" ? "Please check back once open player props are posted." : "Please check back once today’s player props are live."}</p>
-    </div>
-  `;
+  container.innerHTML = `<p class="player-directory-message">No ${config.emptyLabel} props ${pageKey === "nfl" ? "on the open slate" : "available today"}. ${pageKey === "nfl" ? "Please check back once open player props are posted." : "Please check back once today’s player props are live."}</p>`;
   return;
 }
 
 if (visibleCount === 0) {
-  container.innerHTML = `
-    <div class="empty-state">
-      <h3>No ${config.emptyLabel} props found for this filter.</h3>
-      <p>Try changing the game, prop type, player, sportsbook, or sort settings.</p>
-    </div>
-  `;
+  container.innerHTML = `<p class="player-directory-message">No ${config.emptyLabel} props found for this filter. Try changing the game, prop type, player, sportsbook, or sort settings.</p>`;
   return;
 }
 
