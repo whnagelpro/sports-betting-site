@@ -122,6 +122,33 @@ body {
   padding: 8px 12px;
 }
 
+.pin-last-col {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.pin-last-col .odds-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: visible;
+}
+
+.pin-last-col .odds-table th:last-child,
+.pin-last-col .odds-table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: #0f1727;
+  box-shadow: -8px 0 10px rgba(0, 0, 0, 0.28);
+}
+
+.pin-last-col .odds-table thead th:last-child {
+  z-index: 2;
+  background: #111827;
+}
+
 .parlay-slip .odds-table {
   width: max-content;
   min-width: 100%;

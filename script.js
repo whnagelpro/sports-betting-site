@@ -2075,7 +2075,7 @@ function oddsBoardTable(games, tierName, league) {
   rows.sort((a, b) => (b.rank.sportacularScore ?? -1) - (a.rank.sportacularScore ?? -1));
   if (!rows.length) return `<p class="player-directory-message">No Sportacular play in this group.</p>`;
   return `
-    <div class="odds-table-wrap">
+    <div class="odds-table-wrap pin-last-col">
       <table class="odds-table">
         <thead>
           <tr>
@@ -2311,7 +2311,7 @@ function createPropCard(prop) {
 function propsBoardTable(props) {
   if (!props.length) return "";
   return `
-    <div class="odds-table-wrap">
+    <div class="odds-table-wrap pin-last-col">
       <table class="odds-table">
         <thead>
           <tr>
