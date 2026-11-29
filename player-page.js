@@ -62,7 +62,7 @@ function renderPlayerProfileGuide() {
         <h3 class="guide-panel-title">How to Read This Player Profile</h3>
         <p class="guide-panel-text">Hover over any term below for a quick explanation in plain English.</p>
         <div class="guide-panel-links">
-            ${guideItem("Sportacular Score", "The Score column on the featured play. A 0 to 100 grade for the player's best prop. The page can say a number such as 82.40, or -.")}
+            ${guideItem("Player", "The table on the left side of the player card. Team is the player's current roster team. Position is the roster position. The game row says Tonight or Next game. The cell says at or vs the opponent, then the status, such as Scheduled. That row is hidden when the team has no open game.")}
             ${guideItem("Rating", "The Rating column on the featured play. Up to five stars. The page can say a mix of ★, ½, and ☆, or ☆☆☆☆☆ when a rating is not available.")}
             ${guideItem("Confidence", "The Confidence column on the featured play. The page can say Early when fewer than 3 games are available, or Elite, Strong, Solid, or Lean.")}
             ${guideItem("Recommendation", "The Side column on the featured play. The page can say Over, Under, No Play, or -.")}
@@ -109,6 +109,8 @@ async function initPlayerPage() {
     try {
 
         player = await fetchPlayer();
+
+        await applyCurrentRoster();
 
         console.log("Player Object:");
 
@@ -588,20 +590,73 @@ function renderHero() {
 
         "player-name": player.hero.name,
 
-        "player-team": player.hero.team,
-
-        "player-position": player.hero.position,
-
-        "player-bats": player.hero.bats,
-
-        "player-throws": player.hero.throws,
-
         "analytics-score": player.hero.analyticsScore
 
     });
 
+    renderPlayerIdentity();
+
     renderHeroSeason();
 
+}
+
+function renderPlayerIdentity() {
+    const slot = document.getElementById("player-identity");
+    if (!slot || typeof profileSummaryTable !== "function") return;
+    const text = typeof slateOddsText === "function" ? slateOddsText : (value) => String(value ?? "");
+    const team = String(player?.hero?.team || "").trim();
+    const position = String(player?.hero?.position || "").trim();
+    const rows = [
+        ["Team", team && typeof teamProfileLink === "function" ? teamProfileLink(currentLeague, team) : text(team || "—")],
+        ["Position", text(position || "—")]
+    ];
+    if (playerTonightText) rows.push([playerTonightLabel || "Next game", text(playerTonightText)]);
+    slot.innerHTML = profileSummaryTable(rows);
+}
+
+let playerTonightText = "";
+let playerTonightLabel = "Next game";
+
+function rosterCsvUrl(league) {
+    const urls = {
+        nfl: typeof NFL_ROSTERS_CSV_URL !== "undefined" ? NFL_ROSTERS_CSV_URL : "",
+        nba: typeof NBA_ROSTERS_CSV_URL !== "undefined" ? NBA_ROSTERS_CSV_URL : "",
+        nhl: typeof NHL_PLAYERS_CSV_URL !== "undefined" ? NHL_PLAYERS_CSV_URL : "",
+        mlb: typeof MLB_ROSTERS_CSV_URL !== "undefined" ? MLB_ROSTERS_CSV_URL : ""
+    };
+    return urls[league] || "";
+}
+
+const rosterRecordCache = {};
+
+async function currentRosterRecord(league, playerId, name) {
+    const url = rosterCsvUrl(league);
+    if (!url || typeof parseProfileCSV !== "function") return null;
+    if (!rosterRecordCache[league]) {
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        rosterRecordCache[league] = parseProfileCSV(await response.text());
+    }
+    const id = String(playerId || "").trim();
+    const full = String(name || "").trim().toLowerCase();
+    const rows = rosterRecordCache[league];
+    return rows.find((row) => id && String(row.Id || "").trim() === id)
+        || rows.find((row) => full && String(row["Full Name"] || "").trim().toLowerCase() === full)
+        || null;
+}
+
+async function applyCurrentRoster() {
+    if (!player?.hero) return;
+    try {
+        const row = await currentRosterRecord(currentLeague, currentPlayerId, player.hero.name);
+        if (!row) return;
+        const team = String(row["Team Name"] || "").trim();
+        const position = String(row.Position || "").trim();
+        if (team) player.hero.team = team;
+        if (position) player.hero.position = position;
+    } catch (error) {
+        console.error("Current roster lookup failed:", error);
+    }
 }
 
 function seasonStatRows(stats) {
@@ -686,9 +741,8 @@ function profileGameHasStarted(status) {
 
 async function renderPlayerTonight() {
     const teamName = String(player?.hero?.team || "").trim();
-    const teamEl = document.getElementById("player-team");
     const url = PLAYER_SCHEDULE_CSV[currentLeague];
-    if (!teamName || !teamEl || !url || document.getElementById("player-tonight")) return;
+    if (!teamName || !url) return;
 
     try {
         const response = await fetch(url);
@@ -702,14 +756,13 @@ async function renderPlayerTonight() {
         const away = String(tonight["Away Team"] || "").trim();
         const home = String(tonight["Home Team"] || "").trim();
         const isAway = away.toLowerCase() === name;
-        const note = document.createElement("p");
-        note.id = "player-tonight";
         playerGameHasStarted = profileGameHasStarted(tonight.Status);
         const kickoffDate = profileKickoffDate(tonight);
         const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date());
         const label = kickoffDate && kickoffDate !== today ? "Next game" : "Tonight";
-        note.textContent = `${label}: ${isAway ? "at" : "vs"} ${isAway ? home : away} · ${tonight.Status || (playerGameHasStarted ? "Started" : "Scheduled")}`;
-        teamEl.insertAdjacentElement("afterend", note);
+        playerTonightLabel = label;
+        playerTonightText = `${isAway ? "at" : "vs"} ${isAway ? home : away} · ${tonight.Status || (playerGameHasStarted ? "Started" : "Scheduled")}`;
+        renderPlayerIdentity();
     } catch (error) {
         console.error("Player schedule lookup failed:", error);
     }
