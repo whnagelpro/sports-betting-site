@@ -41,6 +41,9 @@ const PLAYER_PROPS_CSV = {
     nfl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vS7eg-0liRvxa9q2k6IM2mipst48DHUMa8yXltD8irldOtim2Emic7w0rtl1gfT5xl_AVhR29jBrqY1/pub?gid=2077637558&single=true&output=csv"
 };
 
+const NFL_PLAYER_GAME_LOGS_CSV_URL =
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vS7eg-0liRvxa9q2k6IM2mipst48DHUMa8yXltD8irldOtim2Emic7w0rtl1gfT5xl_AVhR29jBrqY1/pub?gid=528043960&single=true&output=csv";
+
 // ------------------------------------------------------
 // Startup
 // ------------------------------------------------------
@@ -90,7 +93,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Risk Tier", "The Risk column in Current Player Trends. The page can say Low, Medium, or High.")}
             ${guideItem("Season production", "The table on the right side of the player card. Season totals are the counting stats for the season, such as 394 points. Per game divides those totals by games played, such as 24.6 points per game. Use the View menu to switch. A missing number says —.")}
             ${guideItem("Recent Performance", currentLeague === "nfl"
-                ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
+                ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nba"
                 ? "The table of the last 10 games. The columns are Date, Opponent, MIN, PTS, REB, AST, 3PM, STL, BLK, and TO. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nhl"
@@ -118,6 +121,7 @@ async function initPlayerPage() {
         player = await fetchPlayer();
 
         await applyCurrentRoster();
+        await applyNflDefensiveGameLogs();
 
         console.log("Player Object:");
 
@@ -656,6 +660,51 @@ async function applyCurrentRoster() {
     }
 }
 
+function nflSheetNumber(value) {
+    if (value === undefined || value === null || String(value).trim() === "") return 0;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : 0;
+}
+
+function isNflDefensivePlayer() {
+    return String(player?.positionGroup || "").toUpperCase() === "DEFENSE"
+        || isNflDefensivePosition(player?.hero?.position);
+}
+
+async function applyNflDefensiveGameLogs() {
+    if ((currentLeague || "").toLowerCase() !== "nfl") return;
+    if (!isNflDefensivePlayer()) return;
+    if (typeof parseCSV !== "function") return;
+
+    try {
+        const response = await fetch(NFL_PLAYER_GAME_LOGS_CSV_URL);
+        if (!response.ok) return;
+
+        const id = String(currentPlayerId || "");
+        const games = parseCSV(await response.text())
+            .filter(row => String(row["Player ID"] || "") === id)
+            .map(row => ({
+                gameDate: row["Game Date"] || "",
+                gameId: row["Game ID"] || "",
+                opponent: row["Opponent"] || "",
+                tackles: nflSheetNumber(row["Tackles"]),
+                sacks: nflSheetNumber(row["Sacks"]),
+                tacklesForLoss: nflSheetNumber(row["Tackles For Loss"]),
+                passesDefended: nflSheetNumber(row["Passes Defended"]),
+                defensiveInterceptions: nflSheetNumber(row["Defensive Interceptions"])
+            }))
+            .filter(game => game.gameDate)
+            .sort((a, b) => String(b.gameDate).localeCompare(String(a.gameDate)));
+
+        if (!games.length) return;
+
+        player.gameLogs = games;
+        if (player.dataAvailability) player.dataAvailability.gameLogs = true;
+    } catch (error) {
+        console.error("NFL defensive game log lookup failed:", error);
+    }
+}
+
 function seasonStatRows(stats) {
     return (stats || []).map((stat) => [
         stat.label,
@@ -852,6 +901,43 @@ console.log(player.seasonPanels);
 
 }
 
+function nflLogsIncludeDefenseStats() {
+    return (player?.gameLogs || []).some(game =>
+        [
+            "tackles",
+            "Tackles",
+            "sacks",
+            "Sacks",
+            "tacklesForLoss",
+            "Tackles For Loss",
+            "passesDefended",
+            "Passes Defended",
+            "defensiveInterceptions",
+            "Defensive Interceptions"
+        ].some(name => game?.[name] !== undefined && game?.[name] !== null && game?.[name] !== "")
+    );
+}
+
+function isNflDefensivePosition(position) {
+    const value = String(position || "").trim().toUpperCase();
+    return [
+        "DE", "DT", "NT", "DL", "EDGE",
+        "LB", "ILB", "OLB", "MLB",
+        "CB", "S", "FS", "SS", "DB",
+        "DEFENSIVE END", "DEFENSIVE TACKLE", "NOSE TACKLE", "DEFENSIVE LINE", "EDGE RUSHER",
+        "LINEBACKER", "INSIDE LINEBACKER", "OUTSIDE LINEBACKER", "MIDDLE LINEBACKER",
+        "CORNERBACK", "SAFETY", "FREE SAFETY", "STRONG SAFETY", "DEFENSIVE BACK"
+    ].includes(value);
+}
+
+function nflLogNumber(game, names) {
+    for (const name of names) {
+        const value = game?.[name];
+        if (value !== undefined && value !== null && value !== "") return value;
+    }
+    return 0;
+}
+
 function getGameLogHeaders(league) {
 
     switch ((league || "").toLowerCase()) {
@@ -878,6 +964,18 @@ function getGameLogHeaders(league) {
             const isTE =
                 position === "TE" ||
                 position === "TIGHT END";
+
+            if (isNflDefensivePlayer() && (!player?.gameLogs?.length || nflLogsIncludeDefenseStats())) {
+                return [
+                    "Date",
+                    "Opponent",
+                    "Tackles",
+                    "Sacks",
+                    "Tackles For Loss",
+                    "Passes Defended",
+                    "Defensive Interceptions"
+                ];
+            }
 
             if (isQB) {
                 return [
@@ -1170,6 +1268,19 @@ function createNFLGameLogRow(game) {
     const isTE =
         position === "TE" ||
         position === "TIGHT END";
+
+    if (isNflDefensivePlayer() && nflLogsIncludeDefenseStats()) {
+        tr.innerHTML = `
+            <td>${formatGameDate(game.gameDate)}</td>
+            <td>${game.opponent ?? "-"}</td>
+            <td>${nflLogNumber(game, ["tackles", "Tackles"])}</td>
+            <td>${nflLogNumber(game, ["sacks", "Sacks"])}</td>
+            <td>${nflLogNumber(game, ["tacklesForLoss", "Tackles For Loss"])}</td>
+            <td>${nflLogNumber(game, ["passesDefended", "Passes Defended"])}</td>
+            <td>${nflLogNumber(game, ["defensiveInterceptions", "Defensive Interceptions"])}</td>
+        `;
+        return tr;
+    }
 
     if (isQB) {
 
