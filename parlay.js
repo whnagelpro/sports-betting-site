@@ -557,6 +557,46 @@ async function clearSavedParlaySlip() {
   }
 }
 
+async function currentBoardLegs(league) {
+  const key = `board-legs-${league}`;
+  if (parlayCache[key]) return parlayCache[key];
+  const [oddsRows, propRows] = await Promise.all([
+    PARLAY_ODDS_URLS[league] ? loadParlayCSV(PARLAY_ODDS_URLS[league]) : Promise.resolve([]),
+    PARLAY_PROPS_URLS[league] ? loadParlayCSV(PARLAY_PROPS_URLS[league]) : Promise.resolve([])
+  ]);
+  const board = {
+    odds: oddsRows.flatMap(row => oddsLegsFromRow(row, league)),
+    props: propRows.flatMap(row => propLegsFromRow(row, league))
+  };
+  parlayCache[key] = board;
+  return board;
+}
+
+function savedOddSide(leg) {
+  if (leg.rawSide) return String(leg.rawSide).trim().toLowerCase();
+  const piece = String(leg.key || "").split("|").pop() || "";
+  return String(piece.split(" ").pop() || "").trim().toLowerCase();
+}
+
+function sameSavedOdd(saved, fresh) {
+  if (saved.key && saved.key === fresh.key) return true;
+  return String(saved.gameId) === String(fresh.gameId)
+    && sameParlayBook(saved.vendor, fresh.vendor)
+    && String(saved.market || "").trim().toLowerCase() === String(fresh.market || "").trim().toLowerCase()
+    && savedOddSide(saved) === String(fresh.rawSide || "").trim().toLowerCase();
+}
+
+function sameSavedProp(saved, fresh) {
+  const playerMatch = saved.playerId
+    ? String(saved.playerId) === String(fresh.playerId)
+    : String(saved.player || "").trim().toLowerCase() === String(fresh.player || "").trim().toLowerCase();
+  return playerMatch
+    && String(saved.gameId) === String(fresh.gameId)
+    && sameParlayBook(saved.vendor, fresh.vendor)
+    && String(saved.prop || "").trim().toLowerCase() === String(fresh.prop || "").trim().toLowerCase()
+    && String(saved.rawSide || saved.side || "").trim().toLowerCase() === String(fresh.rawSide || fresh.side || "").trim().toLowerCase();
+}
+
 async function loadSavedParlaySlip() {
   try {
     const user = await currentParlayUser();
@@ -586,20 +626,48 @@ async function loadSavedParlaySlip() {
       if (closed) removed.push(leg);
       else kept.push(leg);
     });
-    parlayLegs.splice(0, parlayLegs.length, ...kept);
-    localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(kept));
-    rememberParlaySave(kept);
-    if (fromAccount && removed.length) {
+    const boardLeagues = [...new Set(kept.map(leg => String(leg.league || "").trim().toLowerCase()).filter(league => PARLAY_ODDS_URLS[league]))];
+    const boards = {};
+    await Promise.all(boardLeagues.map(async league => {
+      boards[league] = await currentBoardLegs(league);
+    }));
+    const refreshed = [];
+    const missing = [];
+    let oddsChanged = false;
+    kept.forEach(leg => {
+      const league = String(leg.league || "").trim().toLowerCase();
+      if (!leg.gameId || !boards[league]) {
+        refreshed.push(leg);
+        return;
+      }
+      const board = boards[league];
+      const isProp = leg.kind === "prop" || Boolean(leg.player);
+      const match = isProp
+        ? board.props.find(item => sameSavedProp(leg, item))
+        : board.odds.find(item => sameSavedOdd(leg, item));
+      if (!match) {
+        missing.push(leg);
+        return;
+      }
+      if (Number(match.odds) !== Number(leg.odds) || String(match.line) !== String(leg.line)) oddsChanged = true;
+      refreshed.push(match);
+    });
+    parlayLegs.splice(0, parlayLegs.length, ...refreshed);
+    localStorage.setItem(PARLAY_SAVE_KEY, JSON.stringify(refreshed));
+    rememberParlaySave(refreshed);
+    if (fromAccount && (removed.length || missing.length || oddsChanged)) {
       try {
-        await writeAccountSlip(kept);
+        await writeAccountSlip(refreshed);
       } catch (error) {
         console.error("Parlay account update failed:", error);
       }
     }
     renderSlip();
-    parlaySaveStatus(removed.length
-      ? `Removed because the game has started or is final: ${removed.map(parlayLegName).join("; ")}.`
-      : "Saved slip loaded.");
+    const notes = [];
+    if (removed.length) notes.push(`Removed because the game has started or is final: ${removed.map(parlayLegName).join("; ")}.`);
+    if (missing.length) notes.push(`Removed because the bet is no longer posted: ${missing.map(parlayLegName).join("; ")}.`);
+    if (!notes.length) notes.push(oddsChanged ? "Saved slip loaded. Odds updated from the current board." : "Saved slip loaded.");
+    parlaySaveStatus(notes.join(" "));
   } catch (error) {
     console.error("Parlay load failed:", error);
   }
