@@ -178,12 +178,10 @@ async function initPlayerPage() {
 function applyLeagueLabels(labels) {
 
     const ids = {
-        profileTitle: "profileTitle",
         backText: "backLink",
         footerTitle: "footerTitle",
         footerSubtitle: "footerSubtitle",
         footerButton: "footerButton",
-        propsEyebrow: "propsEyebrow",
         propsHeading: "propsHeading"
     };
 
@@ -244,53 +242,45 @@ function getLeagueLabels(league) {
 
         case "nfl":
             return {
-                profileTitle: "NFL PLAYER PROFILE",
                 backText: "← Back to NFL Player Props",
                 footerTitle: "Continue Exploring NFL Player Props",
                 footerSubtitle:
                     "View every available NFL player prop, sportsbook, expected value, and trend from the open slate.",
                 footerButton:
                     "← Back to NFL Player Props",
-                propsEyebrow: "OPEN PROPS",
                 propsHeading: "Open Player Props"
             };
 
         case "nba":
             return {
-                profileTitle: "NBA PLAYER PROFILE",
                 backText: "← Back to NBA Player Props",
                 footerTitle: "Continue Exploring NBA Player Props",
                 footerSubtitle:
                     "View every available NBA player prop, sportsbook, expected value, and trend from today's slate.",
                 footerButton:
                     "← Back to NBA Player Props",
-                propsEyebrow: "TODAY'S PROPS",
                 propsHeading: "Today's Player Props"
             };
 
         case "nhl":
             return {
-                profileTitle: "NHL PLAYER PROFILE",
                 backText: "← Back to NHL Player Props",
                 footerTitle: "Continue Exploring NHL Player Props",
                 footerSubtitle:
                     "View every available NHL player prop, sportsbook, expected value, and trend from today's slate.",
                 footerButton:
                     "← Back to NHL Player Props",
-                propsEyebrow: "TODAY'S PROPS",
                 propsHeading: "Today's Player Props"
             };
 
         default:
             return {
-                profileTitle: "MLB PLAYER PROFILE",
                 backText: "← Back to MLB Player Props",
                 footerTitle: "Continue Exploring MLB Player Props",
                 footerSubtitle:
                     "View every available MLB player prop, sportsbook, expected value, and trend from today's slate.",
                 footerButton:
                     "← Back to MLB Player Props",
-                propsEyebrow: "TODAY'S PROPS",
                 propsHeading: "Today's Player Props"
             };
 
