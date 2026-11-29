@@ -400,7 +400,7 @@ function renderSlip() {
             <th>Book</th>
             <th>Hit Rate</th>
             <th>Score</th>
-            <th></th>
+            <th>Remove</th>
           </tr>
         </thead>
         <tbody>
