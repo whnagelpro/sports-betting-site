@@ -415,14 +415,26 @@ function parlayLegCells(leg, mode) {
   return `<td>${league}</td><td>${parlayText(leg.matchup || "—")}</td><td>${parlayText(leg.player || "—")}</td><td>${parlayText(leg.market || "—")}</td><td>${parlayText(leg.prop || "—")}</td><td>${parlayText(leg.side || "—")}</td><td>${parlayText(leg.line || "—")}</td>${shared}`;
 }
 
+function parlayBookNames(legs) {
+  const names = [];
+  legs.forEach(leg => {
+    const book = String(leg.book || "").trim();
+    if (!book || book === "—") return;
+    if (!names.some(name => name.toLowerCase() === book.toLowerCase())) names.push(book);
+  });
+  return names;
+}
+
 function renderSlip() {
   const slip = document.getElementById("parlay-slip");
   const summary = document.getElementById("parlay-summary");
   const warning = document.getElementById("parlay-correlation");
+  const booksNote = document.getElementById("parlay-books");
   if (!parlayLegs.length) {
     slip.innerHTML = "<p class='parlay-note'>No legs yet.</p>";
     summary.innerHTML = "";
     warning.hidden = true;
+    if (booksNote) booksNote.hidden = true;
     return;
   }
   slip.innerHTML = `
@@ -457,6 +469,13 @@ function renderSlip() {
   `;
   const games = parlayLegs.map(leg => leg.gameId).filter(Boolean);
   warning.hidden = new Set(games).size === games.length;
+  const bookNames = parlayBookNames(parlayLegs);
+  if (booksNote) {
+    booksNote.hidden = bookNames.length < 2;
+    booksNote.textContent = bookNames.length < 2
+      ? ""
+      : `These legs are not all at the same book: ${bookNames.join(", ")}. A parlay has to be placed at one book.`;
+  }
   const result = scoreParlay(parlayLegs);
   const hitRates = parlayLegs.map(leg => leg.hitRate).filter(value => Number.isFinite(value));
   const combinedHitRate = hitRates.length === parlayLegs.length ? hitRates.reduce((product, value) => product * value, 1) : null;
