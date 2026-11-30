@@ -206,7 +206,7 @@
       <p class="bible-kicker">SPORTACULAR ANALYTICS</p>
       <h1>The Sportacular Bible</h1>
       <p>A plain guide to every number, every important term, and every page. Read it once if you are new. Keep it nearby if you already bet. The short version is in each section’s first paragraph. The rest is the full breakdown.</p>
-      <p>This is a draft of the public guide. It matches how the site scores and displays boards. It is not a promise that a side will win.</p>
+      <p>This guide is written so a new user can check the math. Sportacular is new, so nothing important is left as “you’ll get it once you use it.” If a page and this guide ever disagree, trust the page for that day’s number and treat the guide as the explanation of the rules behind it.</p>
       <div class="bible-actions">
         <button type="button" class="btn btn-primary" id="bible-print">Print or Save as PDF</button>
         <a class="btn btn-secondary" href="bible.html" download="Sportacular-Bible.html">Download</a>
@@ -216,12 +216,18 @@
         <h2 style="border:0; margin-top:0; padding-top:0;">Contents</h2>
         <ol>
           <li><a href="#start">Start Here</a></li>
+          <li><a href="#trust">What Sportacular Is Selling</a></li>
           <li><a href="#walkthrough">A Five-Minute Walkthrough</a></li>
+          <li><a href="#scores">Do Not Mix These Scores</a></li>
           <li><a href="#numbers">The Numbers</a></li>
           <li><a href="#example">One Card, Start to Finish</a></li>
+          <li><a href="#symbols">Symbols on the Page</a></li>
+          <li><a href="#row">How to Read a Row</a></li>
+          <li><a href="#filters">Filters, Sort, and the Clock</a></li>
           <li><a href="#glossary">Full Glossary</a></li>
           <li><a href="#pages">Every Page</a></li>
-          <li><a href="#plans">Plans</a></li>
+          <li><a href="#plans">Plans, With the Real Limits</a></li>
+          <li><a href="#parlay-example">A Parlay, Start to Finish</a></li>
           <li><a href="#habits">How to Use It</a></li>
           <li><a href="#limits">What This Is Not</a></li>
         </ol>
@@ -233,6 +239,19 @@
       <p>If a side fails the play bar, it is marked No Play and left off the public boards. You will not see a long list of bets the model does not want. Empty space means nothing cleared the bar, not that the page is broken.</p>
       <p>Two clocks matter. NBA, NHL, and MLB boards are today’s games in Phoenix time. The NFL board is the open slate, so a game later in the week stays up until it starts. Once a game has started, its Add button goes blank and the parlay will not take that leg.</p>
 
+      <h2 id="trust">What Sportacular Is Selling</h2>
+      <p>Sportacular sells a ranked view of prices that already exist at sportsbooks. It does not sell a winning ticket, a lock, or a guarantee. The thing you are paying for is that every row on a public board had to clear the same bar, and that you can see the pieces.</p>
+      <p>That is the trust rule. A side gets on the board only when the expected value, the price edge, the confidence, and the Sportacular Score all clear their minimums. If one fails, the side is No Play and the public board leaves it off. You are not looking at every price in the market. You are looking at the prices Sportacular would actually call a Play.</p>
+      <p>You can audit a row without taking our word for the label:</p>
+      <ul>
+        <li>The price is the American odds on that row, at the book named on that row.</li>
+        <li>The model probability, the price edge, the EV, the hit rate, the confidence, and the risk are separate cells. Hiding one of them inside the score is not allowed.</li>
+        <li>The formulas in this guide are the formulas the score uses. The worked card later in this page can be checked with a calculator.</li>
+        <li>Last Updated on a board is the time that page loaded the current sheet. It is not a promise that the sportsbook still has that exact price. Books move. If the price you see at the book is different, the book is the price you would bet.</li>
+        <li>Stats and prices come from outside providers. They can be late, missing, or wrong. A dash or N/A means the input was missing. A zero in a game log means the player recorded a zero, which is different.</li>
+      </ul>
+      <p>Sportacular does not take the bet, hold the stake, or move the line. Add only opens the parlay worksheet. The wager, if you make one, is placed at the sportsbook, under that book’s rules, and only where betting is legal for you.</p>
+
       <h2 id="walkthrough">A Five-Minute Walkthrough</h2>
       <ol>
         <li>Open a Game Odds page. Start with <a href="nba-odds.html">NBA Game Odds</a> or whichever league is playing.</li>
@@ -242,6 +261,23 @@
         <li>If the game has not started, Add sends that side to the <a href="parlay.html">Parlay</a> page. You still place the bet at the sportsbook, not here.</li>
       </ol>
       <p>If you already know expected value and implied probability, skip to <a href="#numbers">The Numbers</a> and <a href="#example">One Card, Start to Finish</a>. The formulas there are the ones the site uses.</p>
+
+      <h2 id="scores">Do Not Mix These Scores</h2>
+      <p>Sportacular uses several 0 to 100 grades. They answer different questions. A high number in one column does not raise the others.</p>
+      <table>
+        <thead>
+          <tr><th>Name</th><th>The question it answers</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Sportacular Score</td><td>Which Play should rank first on the board? This is the sort.</td></tr>
+          <tr><td>Sportacular Edge</td><td>How good is the price, blending price edge and EV? This is not the win chance.</td></tr>
+          <tr><td>Model Confidence</td><td>How much support is behind that output? On a prop it uses the probability and the price edge. On a game it uses how many games are logged.</td></tr>
+          <tr><td>Trend Score</td><td>Is the last 5 above or below the season average? This one can be negative. +16.7 means 16.7% above the season rate.</td></tr>
+          <tr><td>Trend Confidence</td><td>Which trend rows deserve the top 25? Used only to rank trends. It is not Model Confidence.</td></tr>
+          <tr><td>Overall Rating</td><td>Where does the team sit in the league? 15% offense, 10% defense or pitching, 75% record. This is not a bet score.</td></tr>
+        </tbody>
+      </table>
+      <p>Confidence Tier and Rating Tier are words, not extra scores. Confidence Tier is the Sportacular Score turned into Elite, Strong, Solid, or Lean. Rating Tier is the team’s Overall Rating turned into Elite, Strong, Average, Below Average, or Weak. An Elite team can have no Play today. A Lean Play can come from an average team.</p>
 
       <h2 id="numbers">The Numbers</h2>
       <p>Every board number answers a different question. None of them replaces the others.</p>
@@ -474,6 +510,74 @@
       <p>Check the bar. EV 0.18 clears 0.05. Price Edge 0.096 clears 0.03. Confidence 64 clears 50. Score 69 clears 55. The side is a Play. The tier is Solid, because 69 sits between 65 and 75. It is not Strong and it is not Elite. That is the point of the tier: clearing the bar and leading the board are different things.</p>
       <p>Change one input and it can fall off. An EV of +0.04 fails even if the score is 70. A confidence of 45 fails even if the price looks soft. A score of 54 fails even if every price gate passes. Any one of those makes the row a No Play, and the public board leaves it out.</p>
 
+      <h2 id="symbols">Symbols on the Page</h2>
+      <p>The marks are consistent. Reading them wrong is the fastest way to mistrust a real row.</p>
+      <table>
+        <thead>
+          <tr><th>What you see</th><th>What it means</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>—</td><td>Not applicable, or the number was not scored. On a moneyline, the line is a dash because there is no point spread. On Score, a dash on the other side of the market means only the best side carries the score.</td></tr>
+          <tr><td>N/A</td><td>The price, the line, or the probability was missing. Do not treat N/A as zero.</td></tr>
+          <tr><td>0</td><td>A real zero in a game log. The player had zero of that stat. It is not a missing cell.</td></tr>
+          <tr><td>--</td><td>A missing team rating. The rank could not be built.</td></tr>
+          <tr><td>Early</td><td>Fewer than 3 games in that sample. On a player profile, Confidence, Strength, and Risk say Early instead of a tier. The trend score may read 12.4 (Early).</td></tr>
+          <tr><td>Blank Add</td><td>The game has already started, or the row is not a side you can send to the parlay. The row can still be on the board.</td></tr>
+          <tr><td>+0.18 or −0.04</td><td>EV per $1 staked. Plus is expected profit if the model is right. Minus fails the play bar.</td></tr>
+          <tr><td>Green, yellow, red EV</td><td>0.25 or more is the brightest green. 0.10 or more is light green. 0 or more is yellow. Below 0 is red. Yellow can still be a Play. Red cannot.</td></tr>
+          <tr><td>No Play</td><td>A gate failed, the two sides tied, or a required input was missing. The public board does not list it.</td></tr>
+          <tr><td>No Recommended Play</td><td>That player has no prop that cleared the bar. The profile says so instead of inventing a pick.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="row">How to Read a Row</h2>
+      <p>Read a row as one sentence. “On this book, this side of this market is a Play, at this price, and it ranks here.”</p>
+      <h3>Game Odds Row</h3>
+      <ul>
+        <li><strong>Matchup.</strong> Away team at home team. The names link to the team profiles. A status such as Scheduled, a quarter, or Final can sit with the game.</li>
+        <li><strong>Market.</strong> Total, Spread, or Moneyline.</li>
+        <li><strong>Side.</strong> Over or Under on a total. The team name on a spread or moneyline. This is the side with the higher EV, and only if it cleared the bar.</li>
+        <li><strong>Line.</strong> The number. 47.5 is a total. −3.5 is a spread. A moneyline has no line, so the cell is a dash.</li>
+        <li><strong>Odds.</strong> The American price of that side at that book.</li>
+        <li><strong>Score.</strong> The Sportacular Score, the rank. Higher is a stronger Play. It is not the win probability.</li>
+        <li><strong>Book.</strong> The sportsbook that posted the price. The row is not an average of every book.</li>
+        <li><strong>Add.</strong> Opens the parlay page with that side filled in. Blank after the game starts.</li>
+      </ul>
+      <p>Inside a game card, the extra columns are the audit trail: confidence, risk, hit rate, and EV. Best Market is whichever of the three markets is a Play and has the highest score. If none is a Play, Best Market says No Play.</p>
+      <h3>Player Prop Row</h3>
+      <ul>
+        <li><strong>Player.</strong> The name. It links to the profile when an id is available.</li>
+        <li><strong>Prop.</strong> The stat. Common names are Points, Rebounds, Assists, PRA, 3-Pointers, Steals, and Blocks in the NBA; Goals, Assists, Shots, Shots on Goal, and Saves in the NHL; Hits and the other posted batting or pitching stats in MLB; Passing Yards, Rushing Yards, Receptions, and the other posted football stats in the NFL. If a book posts a stat that is not in that short list, the page title-cases the name rather than hiding it.</li>
+        <li><strong>Side.</strong> Over or Under.</li>
+        <li><strong>Line, Odds, Score, Book, Add.</strong> Same jobs as on a game row.</li>
+        <li><strong>EV, Confidence, Risk, Hit Rate, Model Probability.</strong> The pieces from the numbers chapter. EV is the decimal, such as +0.18. Model probability is the percent, such as 62%.</li>
+      </ul>
+      <p>NFL defensive players do not appear here as tackle or sack props. The odds feed does not sell those markets. Their tackles, sacks, tackles for loss, passes defended, and interceptions are on the player profile, in Season Production and in the game log.</p>
+      <h3>Trend Row</h3>
+      <p>A trend row is not a bet. It is a description of recent form for one player or one team stat. Strength, Direction, Trend Score, Above Season, Risk, and the windows are defined in the numbers chapter. The top table only includes rows whose last-5 hit rate is at least 50%, then ranks those by Trend Confidence.</p>
+      <h3>Home Row</h3>
+      <p>The home tables add League and a rank number. The columns are otherwise the same sentence: league, game or player, market or prop, side, line, odds, score, EV, book, Add.</p>
+
+      <h2 id="filters">Filters, Sort, and the Clock</h2>
+      <p>“Today” is the calendar date in Phoenix. A late West Coast game is still “today” until midnight Phoenix time. The NFL does not use that cutoff. Open means the game is still on the NFL schedule and has not started, even if that game is later in the week.</p>
+      <p>A game counts as started unless the status is blank, Scheduled, Pregame, Delayed, or Not Started, or the status is still just a start time. A quarter, a half, overtime, or a running clock counts as started. Final, complete, postponed, and cancelled are closed. Closed games are not offered as new parlay legs. Delayed still counts as not started, so Add can remain.</p>
+      <p>Boards split into Live and Upcoming. Live can still be read. Add is blank on Live. Upcoming can be added until the game starts.</p>
+      <p>Filters on the odds pages:</p>
+      <ul>
+        <li><strong>Lines.</strong> Live and pregame together, live lines only, or pregame lines only.</li>
+        <li><strong>Game.</strong> One matchup, or all games.</li>
+        <li><strong>Sportsbook.</strong> One book, or all books. The list is only books that actually have a row.</li>
+      </ul>
+      <p>Filters on the prop pages add:</p>
+      <ul>
+        <li><strong>Prop Type.</strong> One stat, or all props.</li>
+        <li><strong>Player.</strong> One player, or all players.</li>
+        <li><strong>Sort.</strong> Highest Sportacular Score is the default. You can also sort by highest EV, lowest EV, highest probability, highest odds, or lowest odds.</li>
+      </ul>
+      <p>Reset Filters returns those menus to the default. A filter that matches nothing says no rows were found for that filter. It does not mean the slate is empty. If the whole slate is empty, the sentence says no games or no props are posted yet.</p>
+      <p>When a board is locked for your plan, the filters are disabled so they cannot pretend to search a list you cannot see. The card names the plan that opens the board.</p>
+      <p>Team and player links can carry a filter for you. Today’s Odds or Open Odds opens that team’s game. Today’s Props or Open Props opens that team’s props. All Props on the Board opens the prop page filtered to that player.</p>
+
       <h2 id="glossary">Full Glossary</h2>
       <p>Terms are listed the way they show up in the blue guide links. The first sentence is the plain meaning. The rest is how the page uses it.</p>
 
@@ -571,21 +675,27 @@
       <p>The four leagues share a layout. The differences that matter are named in each section.</p>
 
       <h3>Home</h3>
-      <p><a href="index.html">Home</a> is the cross-league snapshot. Featured Sportacular Scores shows the highest open odds row and the highest open prop row. Top Open Game Odds and Top Open Player Props list the strongest sides across the NBA, the NHL, MLB, and the NFL.</p>
-      <p>What you can see depends on the plan. Game odds are visible on the free plan, with a short leaderboard. Player props on the home page open up at All-Star. A locked card tells you which plan opens it. The empty sentence, when nothing qualifies, is plain: no games or no props are posted yet.</p>
-      <p>The accordions under the boards explain trends, why the site exists, how a session works, and the market links. This Bible is linked at the top of the home page.</p>
+      <p><a href="index.html">Home</a> is the cross-league snapshot. It has three different lists, and they are not the same list.</p>
+      <ul>
+        <li><strong>Featured Sportacular Scores.</strong> One row per league. The props side shows the highest open prop in that league. The odds side is the Top Bet view. It opens at Hall-of-Famer. Below that, the odds cells say to unlock with Hall-of-Famer or Legend.</li>
+        <li><strong>Top Open Game Odds.</strong> The five strongest game sides across all four leagues, split into Live and Upcoming. This list is visible without a paid plan.</li>
+        <li><strong>Top Open Player Props.</strong> Up to five props, also split into Live and Upcoming. Below All-Star, the first three rows can be read and later rows in that list are blurred. All-Star and above see the five rows clear, and the upgrade box goes away.</li>
+      </ul>
+      <p>An empty sentence means nothing cleared the bar or nothing is posted. It is not a broken page. A locked card names the plan that opens the rest.</p>
 
       <h3>Game Odds</h3>
       <p>One page per league: <a href="nba-odds.html">NBA</a>, <a href="nhl-odds.html">NHL</a>, <a href="mlb-odds.html">MLB</a>, and <a href="nfl-odds.html">NFL</a>. The title for the first three says Today’s Game Odds Ranked by Sportacular Score. The NFL title says Open, because the slate is the week, not the calendar day.</p>
       <p>Each game can show three markets. Total is Over or Under the posted number. Spread is which team covers the point number. Moneyline is which team wins, with no points attached. For a spread or moneyline, the model’s “left” side is the away team and the “right” side is the home team. The page prints the team name, not the words Away and Home.</p>
       <p>The best market on a game is whichever of those three Plays has the highest Sportacular Score. If none of them is a Play, the game does not get a ranked side.</p>
-      <p>Filters cover the game and the sportsbook. Reset Filters returns the default view. Live rows stay visible, but Add is blank because a game that has already started stays off the parlay. Upcoming rows can be added.</p>
-      <p>Rookie sees game odds with the top of the board limited. Veteran unlocks the rest of the odds board and the team trends. A locked odds card names the plan that opens it.</p>
+      <p>The top table is the short leaderboard for that page. Its length depends on the plan: 3 rows on Rookie, 5 on Veteran, 7 on All-Star, 12 on Hall-of-Famer, and 20 on Legend. The full board under it shows ranked sides per game: 5 per game on Rookie and Veteran, and the full set of Plays from All-Star up. If a game has more Plays than the plan shows, the card says Unlock More Bets and tells you how many are hidden.</p>
+      <p>Filters cover the lines, the game, and the sportsbook. Reset Filters returns the default view. Live rows stay visible, but Add is blank because a game that has already started stays off the parlay. Upcoming rows can be added.</p>
+      <p>Game odds are available on the free plan. Veteran does not raise the 5-sides-per-game cap. What Veteran adds on this side of the site is the longer leaderboard and, more importantly, team trends. The full per-game list opens at All-Star.</p>
 
       <h3>Player Props</h3>
       <p><a href="nba-props.html">NBA Player Props</a>, <a href="nhl-props.html">NHL Player Props</a>, <a href="mlb-props.html">MLB Player Props</a>, and <a href="nfl-props.html">NFL Player Props</a>. Same ranking idea as game odds, one row per player, stat, and book that cleared the bar.</p>
       <p>Columns are the player, the prop, the side, the line, the odds, the score, and the book, plus the context the guide names: confidence, risk, hit rate, EV, and model probability. The top table is the short list. The board under it is the rest of what your plan can see.</p>
-      <p>Props unlock at All-Star. Hall-of-Famer and Legend see a deeper cut of the same board, including the Top Bet spotlight. Rookie and Veteran see a locked card instead of the full prop list.</p>
+      <p>Props unlock at All-Star. The prop board then shows 10 props on All-Star, 25 on Hall-of-Famer, and every qualifying prop on Legend. If the slate has more than the plan shows, the page says you are viewing that many of the full count and offers the upgrade. The prop leaderboard uses the same plan lengths as the odds leaderboard, but it never shows more than 10 rows. Hall-of-Famer and Legend also open the Top Bet view on the home page.</p>
+      <p>Rookie and Veteran do not get a shortened prop list. The prop page is locked, the filters are disabled, and the card says All-Star is the plan that opens it.</p>
       <p>NFL defensive players do not have defensive props on this board. The odds feed does not post tackles, sacks, or interceptions as player props. Those players still have profiles and game logs. The prop board itself is offensive stats and kicking where the book posted a number.</p>
       <p>A filter that matches nothing says so in a sentence. It does not leave a blank card. Try another game, prop type, player, book, or sort.</p>
 
@@ -646,26 +756,38 @@
       <p>Two warnings sit under the slip. Same Game means the legs are correlated, so the multiplied probability pretends they are independent when they are not. Books means the legs are not all at one book. A real parlay has to be placed at one book. The page names the books and leaves the decision to you.</p>
       <p>When a saved slip is opened later, a leg is removed if that game has started or is final. Open legs are refreshed from the current board. If the price moved, the page says the odds were updated. If the bet is gone, the page names it and takes it off.</p>
 
+      <h2 id="parlay-example">A Parlay, Start to Finish</h2>
+      <p>Two legs, both −110, both with a 55% model probability. Each leg can look fine alone. The parlay is a new bet, and it is scored as a new bet.</p>
+      <div class="example">
+        <p>Each −110 price is 1.91 in decimal odds. 1.91 × 1.91 = 3.64. That is +264 in American odds, not −220. Multiplying American prices is the wrong math. The page multiplies decimals, then converts back.</p>
+        <p>Implied probability of +264 is 1 ÷ 3.64 = 27.4%.</p>
+        <p>Model probability is 55% × 55% = 30.3%.</p>
+        <p>Price Edge is 30.3 − 27.4 = 2.8 percentage points. The parlay bar requires 3. This slip fails, even though EV is about +0.10, which would have cleared the EV gate on its own.</p>
+      </div>
+      <p>That is intentional. A parlay stacks the book’s price against you. Two acceptable single Plays can combine into a No Play. The Result cell will say No Play, and it will not pretend the product is as good as the legs.</p>
+      <p>Same Game makes the model probability even less trustworthy, because the multiplication assumes the legs are independent. The page still allows the legs. It tells you they are correlated. Books tells you when the legs are not all at one sportsbook. A real parlay ticket has to be written at one book.</p>
+
       <h3>Pricing and Account</h3>
       <p><a href="pricing.html">Pricing</a> is the five plans. Monthly and annual prices sit on the card. Annual is a lower total than twelve months. Checkout uses the same email as the Sportacular account. <a href="auth.html">Account</a> is where you log in, create an account, reset a password, and see the current session. Paid members manage the subscription from Account.</p>
 
       <h3>Methodology, Legal, and Contact</h3>
       <p><a href="methodology.html">Methodology</a> is the short version of the score, the rating, and the “not a guarantee” rule. This Bible is the long version. <a href="privacy.html">Privacy Policy</a>, <a href="terms.html">Terms of Service</a>, and <a href="disclaimer.html">Disclaimer</a> are the legal pages. <a href="contact.html">Contact</a> reaches support@sportacularanalytics.com.</p>
 
-      <h2 id="plans">Plans</h2>
+      <h2 id="plans">Plans, With the Real Limits</h2>
+      <p>These are the limits the pages enforce. The prices themselves live on the <a href="pricing.html">Pricing</a> page, because a price can change without the rules changing. Checkout uses the same email as the Sportacular account. A locked card always names the plan that opens that board.</p>
       <table>
         <thead>
-          <tr><th>Plan</th><th>What opens</th></tr>
+          <tr><th>Plan</th><th>What you can actually see</th></tr>
         </thead>
         <tbody>
-          <tr><td>Rookie, free</td><td>Game odds, the Sportacular Score on the games you can see, a short leaderboard. No player props. No player trends. No team trends.</td></tr>
-          <tr><td>Veteran</td><td>The full game-odds board, team trends, team hit rates and trend scores, sportsbook comparisons, a longer leaderboard. Props and player trends stay locked.</td></tr>
-          <tr><td>All-Star</td><td>Everything in Veteran, plus player props, prop scores, hit rates, player trends, and the advanced filters. This is the first plan that is built for props.</td></tr>
-          <tr><td>Hall-of-Famer</td><td>A deeper prop list, a deeper leaderboard, full player and team trends, and the Top Bet spotlight.</td></tr>
-          <tr><td>Legend</td><td>The deepest leaderboard and the maximum prop list, plus the same full trends and Top Bet access.</td></tr>
+          <tr><td>Rookie, free</td><td>Game odds. Top 3 on the odds leaderboard. Up to 5 ranked sides per game. Home page game list. First 3 home prop rows, with later home prop rows blurred. No prop board. No player trends. No team trends. No Top Bet.</td></tr>
+          <tr><td>Veteran</td><td>The same 5 sides per game. The odds leaderboard grows to 5. Team trends unlock, including team hit rates and trend scores. Props and player trends stay locked. No Top Bet.</td></tr>
+          <tr><td>All-Star</td><td>The full set of game Plays, not just 5 per game. The odds leaderboard grows to 7. Player props unlock, limited to 10 on the board. The prop leaderboard shows up to 7, and never more than 10. Player trends unlock. Home prop rows are no longer blurred. No Top Bet.</td></tr>
+          <tr><td>Hall-of-Famer</td><td>Everything in All-Star. The prop board grows to 25. The leaderboard grows to 12. The home Top Bet view unlocks.</td></tr>
+          <tr><td>Legend</td><td>Everything in Hall-of-Famer. Every prop that cleared the bar is shown. The leaderboard grows to 20. The prop leaderboard still stops at 10, because that cap is on the short table, not on the board under it.</td></tr>
         </tbody>
       </table>
-      <p>Prices on the Pricing page are the current ones. A locked card always names the plan that opens that board, so you do not have to guess.</p>
+      <p>A hidden count is printed when it exists. “Unlock More Bets” means more Plays are on that game than this plan shows. “You’re viewing 10 of 40 props” means the same thing on the prop board. The hidden rows are not a secret better list. They are the next rows down the same Sportacular Score sort.</p>
 
       <h2 id="habits">How to Use It</h2>
       <p>If you are new, use this order and ignore the rest until it feels familiar.</p>
