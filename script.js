@@ -578,32 +578,32 @@ function createNFLTeamGameLogRow(game) {
 
       <td>
         <span class="${resultClass}">
-          ${result} ${pointsFor}-${pointsAllowed}
+          ${result} ${logStat(pointsFor)}-${logStat(pointsAllowed)}
         </span>
       </td>
 
       <td>
-        ${game["Points For"] || "0"}
+        ${logStat(game["Points For"])}
       </td>
 
       <td>
-        ${game["Points Allowed"] || "0"}
+        ${logStat(game["Points Allowed"])}
       </td>
 
       <td>
-        ${game["Passing Yards"] || "0"}
+        ${logStat(game["Passing Yards"])}
       </td>
 
       <td>
-        ${game["Rushing Yards"] || "0"}
+        ${logStat(game["Rushing Yards"])}
       </td>
 
       <td>
-        ${game["Turnovers"] || "0"}
+        ${logStat(game["Turnovers"])}
       </td>
 
       <td>
-        ${game["Sacks"] || "0"}
+        ${logStat(game["Sacks"])}
       </td>
 
     </tr>
@@ -650,32 +650,32 @@ function createMLBTeamGameLogRow(game) {
 
       <td>
         <span class="${resultClass}">
-          ${result} ${runsFor}-${runsAllowed}
+          ${result} ${logStat(runsFor)}-${logStat(runsAllowed)}
         </span>
       </td>
 
       <td>
-        ${game["Runs For"] || "0"}
+        ${logStat(game["Runs For"])}
       </td>
 
       <td>
-        ${game["Runs Allowed"] || "0"}
+        ${logStat(game["Runs Allowed"])}
       </td>
 
       <td>
-        ${game["Hits"] || "0"}
+        ${logStat(game["Hits"])}
       </td>
 
       <td>
-        ${game["Home Runs"] || "0"}
+        ${logStat(game["Home Runs"])}
       </td>
 
       <td>
-        ${game["Total Bases"] || "0"}
+        ${logStat(game["Total Bases"])}
       </td>
 
       <td>
-        ${game["Strikeouts"] || "0"}
+        ${logStat(game["Strikeouts"])}
       </td>
 
     </tr>
@@ -721,32 +721,32 @@ function createNHLTeamGameLogRow(game) {
 
       <td>
         <span class="${resultClass}">
-          ${result} ${goalsFor}-${goalsAllowed}
+          ${result} ${logStat(goalsFor)}-${logStat(goalsAllowed)}
         </span>
       </td>
 
       <td>
-        ${game["Goals For"] || "0"}
+        ${logStat(game["Goals For"])}
       </td>
 
       <td>
-        ${game["Goals Allowed"] || "0"}
+        ${logStat(game["Goals Allowed"])}
       </td>
 
       <td>
-        ${game["Shots On Goal"] || "0"}
+        ${logStat(game["Shots On Goal"])}
       </td>
 
       <td>
-        ${game["Assists"] || "0"}
+        ${logStat(game["Assists"])}
       </td>
 
       <td>
-        ${game["Points"] || "0"}
+        ${logStat(game["Points"])}
       </td>
 
       <td>
-        ${game["Saves"] || "0"}
+        ${logStat(game["Saves"])}
       </td>
 
     </tr>
@@ -793,32 +793,32 @@ function createNBATeamGameLogRow(game) {
 
       <td>
         <span class="${resultClass}">
-          ${result} ${pointsFor}-${pointsAllowed}
+          ${result} ${logStat(pointsFor)}-${logStat(pointsAllowed)}
         </span>
       </td>
 
       <td>
-        ${game["Points For"] || "0"}
+        ${logStat(game["Points For"])}
       </td>
 
       <td>
-        ${game["Points Allowed"] || "0"}
+        ${logStat(game["Points Allowed"])}
       </td>
 
       <td>
-        ${game["Rebounds"] || "0"}
+        ${logStat(game["Rebounds"])}
       </td>
 
       <td>
-        ${game["Assists"] || "0"}
+        ${logStat(game["Assists"])}
       </td>
 
       <td>
-        ${game["Threes"] || "0"}
+        ${logStat(game["Threes"])}
       </td>
 
       <td>
-        ${game["Turnovers"] || "0"}
+        ${logStat(game["Turnovers"])}
       </td>
 
     </tr>
@@ -3077,12 +3077,8 @@ async function renderPropsPage(pageKey) {
   if (!container) return;
 
   /*
-   * Resolve authentication and tier gating before attempting the
-   * protected Player Props fetch.
-   *
-   * Logged-out users should see the Login Required state.
-   * Authenticated Rookie/Veteran users should see the locked state.
-   * All-Star+ users may continue to the protected fetch.
+   * Logged-out visitors are treated as Rookie, same as the trend pages.
+   * The public card names All-Star. It does not ask them to log in first.
    */
   const initialTier =
     CURRENT_USER_TIER || "Rookie";
@@ -3090,14 +3086,6 @@ async function renderPropsPage(pageKey) {
   const initialRules =
     TIER_RULES[initialTier] ||
     TIER_RULES.Rookie;
-
-  if (!CURRENT_USER) {
-    renderPropsLoginRequiredState(
-      config,
-      container
-    );
-    return;
-  }
 
   if (!initialRules.showPlayerProps) {
     renderPropsLockedState(
@@ -3436,6 +3424,24 @@ function setPropsFiltersDisabled(config, isDisabled) {
     const el = document.getElementById(id);
     if (el) el.disabled = isDisabled;
   });
+}
+
+function formatAtMostTwoDecimals(value, fallback = "0") {
+  if (value === null || value === undefined) return fallback;
+  const raw = String(value).trim();
+  if (!raw) return fallback;
+  if (raw === "-" || raw === "—" || raw === "N/A") return raw;
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(raw)) return raw;
+  const number = Number(raw);
+  if (!Number.isFinite(number)) return fallback;
+  const rounded = Math.round((number + Number.EPSILON) * 100) / 100;
+  if (Object.is(rounded, -0) || Math.abs(rounded) < 1e-9) return "0";
+  if (Math.abs(rounded - Math.round(rounded)) < 1e-9) return String(Math.round(rounded));
+  return rounded.toFixed(2).replace(/0$/, "");
+}
+
+function logStat(value) {
+  return formatAtMostTwoDecimals(value, "0");
 }
 
 function formatMetric(value, decimals = 2) {
@@ -6293,12 +6299,12 @@ function createTeamTrendCard(trend) {
 
     <div>
       <strong>Last 5 Avg</strong><br>
-      ${trend["Last 5 Avg"]}
+      ${formatTrendAvg(trend["Last 5 Avg"]) || "N/A"}
     </div>
 
     <div>
       <strong>Season Avg</strong><br>
-      ${trend["Season Avg"]}
+      ${formatTrendAvg(trend["Season Avg"]) || "N/A"}
     </div>
 
     <div>
@@ -6441,7 +6447,7 @@ ${trend["Hit Rate Last 5"]}
 
 <strong>Last 5 Avg</strong><br>
 
-${trend["Last 5 Avg"]}
+${formatTrendAvg(trend["Last 5 Avg"]) || "N/A"}
 
 </div>
 
@@ -6449,7 +6455,7 @@ ${trend["Last 5 Avg"]}
 
 <strong>Season Avg</strong><br>
 
-${trend["Season Avg"]}
+${formatTrendAvg(trend["Season Avg"]) || "N/A"}
 
 </div>
 

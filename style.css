@@ -241,12 +241,20 @@ body {
   border-radius: 8px;
   text-decoration: none;
   font-weight: bold;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: center;
+  vertical-align: middle;
   transition: 0.3s ease;
 }
 
 .btn-primary {
   background: #22c55e;
   color: #081018;
+  border-color: #22c55e;
   box-shadow: 0 0 0 rgba(34, 197, 94, 0.4);
   transition: 0.3s ease;
 }
@@ -947,6 +955,63 @@ body {
 .odds-table tr:last-child td,
 .odds-table tr:last-child th {
   border-bottom: 0;
+}
+
+#session-card .session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+#session-card .session-actions .btn {
+  flex: 1 1 220px;
+  min-height: 48px;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .odds-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .odds-table-wrap .odds-table:not(.odds-summary-table) {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: visible;
+  }
+
+  .odds-table-wrap .odds-table:not(.odds-summary-table) th,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) td {
+    font-size: 0.82rem;
+    padding: 8px 7px;
+  }
+
+  .odds-table-wrap .odds-table:not(.odds-summary-table) th:first-child,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #0f1727;
+    box-shadow: 8px 0 10px rgba(0, 0, 0, 0.28);
+  }
+
+  .odds-table-wrap .odds-table:not(.odds-summary-table) thead th:first-child {
+    z-index: 4;
+    background: #111827;
+  }
+
+  #session-card .session-actions {
+    flex-direction: column;
+  }
+
+  #session-card .session-actions .btn {
+    width: 100%;
+    flex-basis: auto;
+  }
 }
 
 .odds-summary-table th {

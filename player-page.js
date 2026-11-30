@@ -1045,9 +1045,21 @@ function isNflDefensivePosition(position) {
 function nflLogNumber(game, names) {
     for (const name of names) {
         const value = game?.[name];
-        if (value !== undefined && value !== null && value !== "") return value;
+        if (value !== undefined && value !== null && value !== "") {
+            return typeof formatAtMostTwoDecimals === "function"
+                ? formatAtMostTwoDecimals(value, "0")
+                : value;
+        }
     }
-    return 0;
+    return "0";
+}
+
+function showLogStat(value, fallback = "0") {
+    if (typeof formatAtMostTwoDecimals === "function") {
+        return formatAtMostTwoDecimals(value, fallback);
+    }
+    if (value === null || value === undefined || value === "") return fallback;
+    return value;
 }
 
 function getGameLogHeaders(league) {
@@ -1340,11 +1352,11 @@ function createMLBGameLogRow(game) {
         tr.innerHTML = `
             <td>${formatGameDate(game.gameDate)}</td>
             <td>${game.opponent ?? "-"}</td>
-            <td>${game.inningsPitched ?? 0}</td>
-            <td>${game.strikeouts ?? 0}</td>
-            <td>${game.earnedRuns ?? 0}</td>
-            <td>${game.hitsAllowed ?? 0}</td>
-            <td>${game.walks ?? 0}</td>
+            <td>${showLogStat(game.inningsPitched, "0")}</td>
+            <td>${showLogStat(game.strikeouts, "0")}</td>
+            <td>${showLogStat(game.earnedRuns, "0")}</td>
+            <td>${showLogStat(game.hitsAllowed, "0")}</td>
+            <td>${showLogStat(game.walks, "0")}</td>
         `;
 
         return tr;
@@ -1353,13 +1365,13 @@ function createMLBGameLogRow(game) {
     tr.innerHTML = `
         <td>${formatGameDate(game.gameDate)}</td>
         <td>${game.opponent ?? "-"}</td>
-        <td>${game.hits ?? 0}</td>
-        <td>${game.runs ?? 0}</td>
-        <td>${game.rbis ?? 0}</td>
-        <td>${game.homeRuns ?? 0}</td>
-        <td>${game.totalBases ?? 0}</td>
-        <td>${game.walks ?? 0}</td>
-        <td>${game.strikeouts ?? 0}</td>
+        <td>${showLogStat(game.hits, "0")}</td>
+        <td>${showLogStat(game.runs, "0")}</td>
+        <td>${showLogStat(game.rbis, "0")}</td>
+        <td>${showLogStat(game.homeRuns, "0")}</td>
+        <td>${showLogStat(game.totalBases, "0")}</td>
+        <td>${showLogStat(game.walks, "0")}</td>
+        <td>${showLogStat(game.strikeouts, "0")}</td>
     `;
 
     return tr;
@@ -1420,16 +1432,16 @@ function createNFLGameLogRow(game) {
             <td>${formatGameDate(game.gameDate)}</td>
             <td>${game.opponent ?? "-"}</td>
 
-            <td>${game.passingYards ?? 0}</td>
-            <td>${game.passingTDs ?? 0}</td>
-            <td>${game.interceptions ?? 0}</td>
+            <td>${showLogStat(game.passingYards, "0")}</td>
+            <td>${showLogStat(game.passingTDs, "0")}</td>
+            <td>${showLogStat(game.interceptions, "0")}</td>
 
-            <td>${game.completions ?? 0}</td>
-            <td>${game.passAttempts ?? 0}</td>
+            <td>${showLogStat(game.completions, "0")}</td>
+            <td>${showLogStat(game.passAttempts, "0")}</td>
 
-            <td>${game.rushingYards ?? 0}</td>
-            <td>${game.rushingAttempts ?? 0}</td>
-            <td>${game.rushingTDs ?? 0}</td>
+            <td>${showLogStat(game.rushingYards, "0")}</td>
+            <td>${showLogStat(game.rushingAttempts, "0")}</td>
+            <td>${showLogStat(game.rushingTDs, "0")}</td>
 
         `;
 
@@ -1444,13 +1456,13 @@ function createNFLGameLogRow(game) {
             <td>${formatGameDate(game.gameDate)}</td>
             <td>${game.opponent ?? "-"}</td>
 
-            <td>${game.rushingYards ?? 0}</td>
-            <td>${game.rushingAttempts ?? 0}</td>
-            <td>${game.rushingTDs ?? 0}</td>
+            <td>${showLogStat(game.rushingYards, "0")}</td>
+            <td>${showLogStat(game.rushingAttempts, "0")}</td>
+            <td>${showLogStat(game.rushingTDs, "0")}</td>
 
-            <td>${game.receptions ?? 0}</td>
-            <td>${game.receivingYards ?? 0}</td>
-            <td>${game.receivingTDs ?? 0}</td>
+            <td>${showLogStat(game.receptions, "0")}</td>
+            <td>${showLogStat(game.receivingYards, "0")}</td>
+            <td>${showLogStat(game.receivingTDs, "0")}</td>
 
         `;
 
@@ -1465,9 +1477,9 @@ function createNFLGameLogRow(game) {
             <td>${formatGameDate(game.gameDate)}</td>
             <td>${game.opponent ?? "-"}</td>
 
-            <td>${game.receptions ?? 0}</td>
-            <td>${game.receivingYards ?? 0}</td>
-            <td>${game.receivingTDs ?? 0}</td>
+            <td>${showLogStat(game.receptions, "0")}</td>
+            <td>${showLogStat(game.receivingYards, "0")}</td>
+            <td>${showLogStat(game.receivingTDs, "0")}</td>
 
         `;
 
@@ -1490,14 +1502,14 @@ function createNBAGameLogRow(game) {
     tr.innerHTML = `
         <td>${formatGameDate(game.gameDate)}</td>
         <td>${game.opponent ?? "-"}</td>
-        <td>${game.minutes ?? "-"}</td>
-        <td>${game.points ?? "-"}</td>
-        <td>${game.rebounds ?? "-"}</td>
-        <td>${game.assists ?? "-"}</td>
-        <td>${game.threes ?? "-"}</td>
-        <td>${game.steals ?? "-"}</td>
-        <td>${game.blocks ?? "-"}</td>
-        <td>${game.turnovers ?? "-"}</td>
+        <td>${showLogStat(game.minutes, "-")}</td>
+        <td>${showLogStat(game.points, "-")}</td>
+        <td>${showLogStat(game.rebounds, "-")}</td>
+        <td>${showLogStat(game.assists, "-")}</td>
+        <td>${showLogStat(game.threes, "-")}</td>
+        <td>${showLogStat(game.steals, "-")}</td>
+        <td>${showLogStat(game.blocks, "-")}</td>
+        <td>${showLogStat(game.turnovers, "-")}</td>
     `;
 
     return tr;
@@ -1510,13 +1522,13 @@ function createNHLGameLogRow(game) {
     tr.innerHTML = `
         <td>${formatGameDate(game.gameDate)}</td>
         <td>${game.opponent ?? "-"}</td>
-        <td>${game.goals ?? 0}</td>
-        <td>${game.assists ?? 0}</td>
-        <td>${game.points ?? 0}</td>
-        <td>${game.shotsOnGoal ?? 0}</td>
-        <td>${game.powerPlayPoints ?? 0}</td>
-        <td>${game.hits ?? 0}</td>
-        <td>${game.blockedShots ?? 0}</td>
+        <td>${showLogStat(game.goals, "0")}</td>
+        <td>${showLogStat(game.assists, "0")}</td>
+        <td>${showLogStat(game.points, "0")}</td>
+        <td>${showLogStat(game.shotsOnGoal, "0")}</td>
+        <td>${showLogStat(game.powerPlayPoints, "0")}</td>
+        <td>${showLogStat(game.hits, "0")}</td>
+        <td>${showLogStat(game.blockedShots, "0")}</td>
     `;
 
     return tr;
@@ -2473,6 +2485,15 @@ function formatStatValue(value, label = "") {
     }
 
     const lower = String(label).toLowerCase();
+
+    if (
+        /\.\d{3,}/.test(String(value).trim()) &&
+        typeof formatAtMostTwoDecimals === "function" &&
+        lower !== "games" &&
+        lower !== "games played"
+    ) {
+        return formatAtMostTwoDecimals(number, "—");
+    }
 
     // Games should always be whole numbers
     if (
