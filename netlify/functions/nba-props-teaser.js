@@ -83,7 +83,11 @@ function normalizeDate(value) {
 }
 
 function getTodayDateString() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date());
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 exports.handler = async function () {
@@ -132,10 +136,7 @@ exports.handler = async function () {
         const gameDate = normalizeDate(row["Game Date"]);
         const playerFirstName = safeText(row["Player First Name"]);
         const playerLastName = safeText(row["Player Last Name"]);
-        const playerName = safeText(row["Player Name"]) || `${playerFirstName} ${playerLastName}`.trim();
-        const bestSide = safeText(row["Best Side"]);
-        const sportacularScore = toNumber(row["Sportacular Score"]);
-        const ev = toNumber(row["Best EV"] || row["EV Over"] || row["EV Over/Milestone ($1 Bet)"]);
+        const playerName = `${playerFirstName} ${playerLastName}`.trim();
 
         const awayTeam = safeText(row["Away Team"]);
         const homeTeam = safeText(row["Home Team"]);
@@ -149,15 +150,13 @@ exports.handler = async function () {
           vendor: safeText(row["Vendor"]),
           propType: safeText(row["Prop Type"]),
           lineValue: safeText(row["Line Value"]),
-          betType: bestSide || safeText(row["Type"]),
+          betType: safeText(row["Type"]),
           overOdds: safeText(row["Over Odds"]),
           underOdds: safeText(row["Under Odds"]),
           genericOdds: safeText(row["Odds"]),
-          ev,
-          sportacularScore: Number.isFinite(sportacularScore) ? sportacularScore : null,
-          confidenceTier: safeText(row["Confidence Tier"]),
-          riskTier: safeText(row["Risk Tier"]),
-          lineHitRate: safeText(row["Line Hit Rate"]),
+          poissonProbOver: toNumber(row["Poisson Over"]),
+          poissonProbExact: toNumber(row["Poisson Milestone"]),
+          ev: toNumber(row["EV Over/Milestone ($1 Bet)"]),
           awayTeam,
           homeTeam,
           gameLabel
@@ -169,10 +168,9 @@ exports.handler = async function () {
         row.vendor &&
         row.propType &&
         row.lineValue &&
-        (row.betType === "Over" || row.betType === "Under") &&
-        (Number.isFinite(row.sportacularScore) || !Number.isNaN(row.ev))
+        !Number.isNaN(row.ev)
       )
-      .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1) || (b.ev || 0) - (a.ev || 0))
+      .sort((a, b) => b.ev - a.ev)
       .slice(0, 5);
 
     return {
