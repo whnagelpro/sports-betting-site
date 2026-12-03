@@ -7,7 +7,7 @@
   <meta name="description" content="The Sportacular Bible is the reference for every number, term, and page on Sportacular Analytics, with formulas and worked examples." />
   <link rel="canonical" href="https://sportacularanalytics.com/bible.html" />
   <link rel="icon" href="/favicon.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261202b" />
   <style>
     .bible {
       max-width: 780px;
@@ -534,11 +534,13 @@
       <p>Read a row as one sentence. “On this book, this side of this market is a Play, at this price, and it ranks here.”</p>
       <h3>Game Odds Row</h3>
       <ul>
+        <li><strong>#.</strong> The rank inside that Live or Upcoming table. On a phone this narrow column stays pinned so the matchup can scroll.</li>
         <li><strong>Matchup.</strong> Away team at home team. The names link to the team profiles. A status such as Scheduled, a quarter, or Final can sit with the game.</li>
         <li><strong>Market.</strong> Total, Spread, or Moneyline.</li>
         <li><strong>Side.</strong> Over or Under on a total. The team name on a spread or moneyline. This is the side with the higher EV, and only if it cleared the bar.</li>
         <li><strong>Line.</strong> The number. 47.5 is a total. −3.5 is a spread. A moneyline has no line, so the cell is a dash.</li>
         <li><strong>Odds.</strong> The American price of that side at that book.</li>
+        <li><strong>Vig-Free.</strong> The no-vig probability of the ranked side. A moneyline uses the published vig-free probability when the sheet has one. A spread or total uses the same removal: each side’s implied probability, divided by the sum of both sides. The page can say 54%, or N/A. Player props do not show this column. A prop still uses the raw implied probability of its price.</li>
         <li><strong>Score.</strong> The Sportacular Score, the rank. Higher is a stronger Play. It is not the win probability.</li>
         <li><strong>Book.</strong> The sportsbook that posted the price. The row is not an average of every book.</li>
         <li><strong>Add.</strong> Opens the parlay page with that side filled in. Blank after the game starts.</li>
@@ -693,7 +695,7 @@
 
       <h3>Player Props</h3>
       <p><a href="nba-props.html">NBA Player Props</a>, <a href="nhl-props.html">NHL Player Props</a>, <a href="mlb-props.html">MLB Player Props</a>, and <a href="nfl-props.html">NFL Player Props</a>. Same ranking idea as game odds, one row per player, stat, and book that cleared the bar.</p>
-      <p>Columns are the player, the prop, the side, the line, the odds, the score, and the book, plus the context the guide names: confidence, risk, hit rate, EV, and model probability. The top table is the short list. The board under it is the rest of what your plan can see.</p>
+      <p>Columns are the rank, the player, the prop, the side, the line, the odds, the score, and the book, plus the context the guide names: confidence, risk, hit rate, EV, and model probability. Live and Upcoming start with that rank number so a phone keeps a narrow column pinned while the player name scrolls. The top table is the short list. The board under it is the rest of what your plan can see.</p>
       <p>Props unlock at All-Star. The prop board then shows 10 props on All-Star, 25 on Hall-of-Famer, and every qualifying prop on Legend. If the slate has more than the plan shows, the page says you are viewing that many of the full count and offers the upgrade. The prop leaderboard uses the same plan lengths as the odds leaderboard, but it never shows more than 10 rows. Hall-of-Famer and Legend also open the Top Bet view on the home page.</p>
       <p>Rookie and Veteran do not get a shortened prop list. The prop page is locked, the filters are disabled, and the card says All-Star is the plan that opens it.</p>
       <p>NFL defensive players do not have defensive props on this board. Tackles, sacks, and interceptions are not posted as player props by the sportsbooks Sportacular covers. Those players still have profiles and game logs. The prop board covers the offensive stats and kicking markets a sportsbook has priced.</p>
@@ -725,16 +727,18 @@
       <p>The top card is the player on the left and Season Production on the right. Season Production changes with the sport and, in football, with the position.</p>
       <ul>
         <li>NBA: games, points, rebounds, assists, threes, PRA.</li>
-        <li>NHL: games, goals, assists, points, shots on goal, saves. Skaters and goalies share that set. A goalie’s scoring cells can be zero. That is the recorded line, not a missing card.</li>
+        <li>NHL skater: games, goals, assists, points, shots on goal. Saves stay off this card.</li>
+        <li>NHL goalie: games, record, saves, goals against average, and save percentage. Record is wins, regulation losses, and overtime or shootout losses when there is one, such as 7-4 or 7-4-1. GAA uses two decimals. Save percentage uses three decimals, such as .912. Those two rates are not divided again in the per-game view. A relief appearance that did not face every shot is left out of the record, GAA, and save percentage.</li>
         <li>MLB hitter: games, hits, runs, RBIs, home runs, total bases, walks, strikeouts.</li>
         <li>MLB pitcher: games, innings pitched, strikeouts, earned runs, hits allowed, walks.</li>
-        <li>NFL quarterback: passing and rushing. Running back: rushing and receiving. Receiver or tight end: receiving and rushing.</li>
+        <li>NFL quarterback: the passing and rushing columns from the game log. Running back: rushing and receiving. Receiver or tight end: receiving only.</li>
         <li>NFL defense: tackles, sacks, tackles for loss, passes defended, defensive interceptions.</li>
         <li>NFL kicker: field goals made and kicking points.</li>
       </ul>
-      <p>The View menu switches Season totals and Per game. Per game divides the total by games played. A punter does not receive a hitter card, and Sportacular does not invent a punting line. If there is no matching stat block, the season card stays hidden.</p>
-      <p>Under the card: Analytics Insights, the featured play, All Player Props, Current Player Trends, and Recent Performance. Recent Performance is the last 10 games from this season’s published log. The columns follow the position, same split as the season card. A missing number in the log shows as 0. A missing date or opponent shows as a dash.</p>
-      <p>All Props on the Board jumps to that player’s filter on the prop page. Back to Player Props returns to the league board. View Trends jumps to the trend section on the same profile.</p>
+      <p>The View menu switches Season totals and Per game. Per game divides a counting total by games played. A goalie’s GAA and save percentage are already rates, so those cells stay as they are. Record stays the same win-loss line in both views. A punter does not receive a hitter card, and Sportacular does not invent a punting line. If there is no matching stat block, the season card stays hidden.</p>
+      <p>Under the card: Analytics Insights, the featured play, All Player Props, Current Player Trends, and Recent Performance. Recent Performance is the last 10 games from this season’s published log. The columns follow the position, same split as the season card. An NHL goalie log shows Result, Saves, Goals Against, and Save % instead of skater scoring. A missing number in a skater or football log shows as 0. A missing date or opponent shows as a dash. A goalie relief appearance that did not face every shot leaves Result, Goals Against, and Save % blank.</p>
+      <p>Current Player Trends on an NFL profile keeps only the stats that appear in that position’s game log. Kickers, defensive players, punters, and any other NFL position with no counting columns in the log do not show that table. The sheet behind it is passing, rushing, and receiving, which is not their log.</p>
+      <p>All Props on the Board jumps to that player’s filter on the prop page. Back to Player Props returns to the league board. View Trends jumps to the trend section on the same profile. It is hidden when that profile has no trends table.</p>
 
       <h3>Parlay</h3>
       <p><a href="parlay.html">Parlay</a> multiplies prices. It does not place the bet.</p>
@@ -836,7 +840,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=20261202b"></script>
   <script>
     document.getElementById("bible-print").addEventListener("click", function () {
       window.print();

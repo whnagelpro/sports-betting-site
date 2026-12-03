@@ -916,6 +916,13 @@ body {
   grid-template-columns: 1fr;
 }
 
+.odds-table .rank-col {
+  width: 2.25rem;
+  max-width: 2.75rem;
+  text-align: center;
+  box-sizing: border-box;
+}
+
 .odds-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -971,8 +978,24 @@ body {
 }
 
 @media (max-width: 768px) {
+  .container,
+  .home-top-grid,
+  .home-top-grid > *,
+  .leaderboard-box,
+  .bet-card,
+  .trends-grid,
+  .trends-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .odds-table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
+    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -986,21 +1009,49 @@ body {
 
   .odds-table-wrap .odds-table:not(.odds-summary-table) th,
   .odds-table-wrap .odds-table:not(.odds-summary-table) td {
-    font-size: 0.82rem;
-    padding: 8px 7px;
+    font-size: 0.75rem;
+    padding: 7px 6px;
   }
 
   .odds-table-wrap .odds-table:not(.odds-summary-table) th:first-child,
-  .odds-table-wrap .odds-table:not(.odds-summary-table) td:first-child {
+  .odds-table-wrap .odds-table:not(.odds-summary-table) td:first-child,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) th.pin-label,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) td.pin-label {
     position: sticky;
     left: 0;
-    z-index: 2;
+    z-index: 3;
     background: #0f1727;
+  }
+
+  .odds-table-wrap .odds-table:not(.odds-summary-table) th.pin-label,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) td.pin-label {
+    left: var(--pin-left, 0px);
+    max-width: 9.2rem;
+    white-space: normal;
+    line-height: 1.25;
     box-shadow: 8px 0 10px rgba(0, 0, 0, 0.28);
   }
 
-  .odds-table-wrap .odds-table:not(.odds-summary-table) thead th:first-child {
+  .odds-table-wrap .odds-table:not(.odds-summary-table) thead th:first-child,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) thead th.pin-label {
+    z-index: 5;
+    background: #111827;
+  }
+
+  .odds-table-wrap .odds-table:not(.odds-summary-table) th.rank-col,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) td.rank-col {
+    width: 2.1rem;
+    min-width: 2.1rem;
     z-index: 4;
+    box-shadow: none;
+    text-align: center;
+    padding-left: 4px;
+    padding-right: 4px;
+    background: #0f1727;
+  }
+
+  .odds-table-wrap .odds-table:not(.odds-summary-table) thead th.rank-col {
+    z-index: 6;
     background: #111827;
   }
 

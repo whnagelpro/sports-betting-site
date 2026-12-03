@@ -26,7 +26,7 @@
 
   <link rel="icon" href="/favicon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261202b" />
   <!-- Privacy-friendly analytics by Plausible -->
   <script async src="https://plausible.io/js/pa-9G8t0yoXeeqqvOLtN6bvo.js"></script>
   <script>
@@ -250,10 +250,17 @@
             </div>
           </div>
           <div class="hover-guide-item">
+            <span class="hover-guide-term">Vig-Free</span>
+            <div class="hover-guide-tooltip">
+              <strong>Vig-Free</strong><br>
+              The Vig-Free column on Live and Upcoming. The no-vig probability of the ranked side. A moneyline uses the published number when the sheet has one. A spread or total divides each side’s implied probability by the sum of both sides. The page can say 54%, or N/A.
+            </div>
+          </div>
+          <div class="hover-guide-item">
             <span class="hover-guide-term">Top Table</span>
             <div class="hover-guide-tooltip">
               <strong>Top Table</strong><br>
-              The top table uses the same Market, Side, Line, and Odds columns as the board. It also shows the rank, Game, Score, EV, and Book.
+              The top table uses the same Market, Side, Line, and Odds columns as the board. It also shows the rank, Game, Score, EV, and Book. Live and Upcoming start with that same rank number, then the matchup, so the rank stays pinned on a phone while the matchup scrolls.
             </div>
           </div>
           <div class="hover-guide-item">
@@ -366,7 +373,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=20261202b"></script>
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {

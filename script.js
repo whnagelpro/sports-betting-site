@@ -1945,6 +1945,56 @@ function buildNFLPropsFromRows(rows) {
   return consolidatedProps;
 }
 
+function americanImplied(odds) {
+  const price = Number(odds);
+  if (!Number.isFinite(price) || price === 0) return null;
+  return price > 0 ? 100 / (price + 100) : Math.abs(price) / (Math.abs(price) + 100);
+}
+
+function vigFreePair(sideOdds, otherOdds) {
+  const side = americanImplied(sideOdds);
+  const other = americanImplied(otherOdds);
+  if (side === null || other === null || side + other === 0) return null;
+  return side / (side + other);
+}
+
+function storedRate(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) return null;
+  if (number > 1 && number <= 100) return number / 100;
+  if (number > 100) return null;
+  return number;
+}
+
+function rankedVigFree(game, rank) {
+  const side = String(rank?.side || "").trim();
+  if (!game || !rank) return null;
+  if (rank.market === "Moneyline") {
+    const away = side === "Away";
+    const stored = storedRate(away ? game.vigFreeProbAwayML : game.vigFreeProbHomeML);
+    if (stored !== null) return stored;
+    return vigFreePair(
+      away ? game.moneylineAwayOdds : game.moneylineHomeOdds,
+      away ? game.moneylineHomeOdds : game.moneylineAwayOdds
+    );
+  }
+  if (rank.market === "Spread") {
+    const away = side === "Away";
+    return vigFreePair(
+      away ? game.spreadAwayOdds : game.spreadHomeOdds,
+      away ? game.spreadHomeOdds : game.spreadAwayOdds
+    );
+  }
+  if (rank.market === "Total") {
+    const under = side === "Under";
+    return vigFreePair(
+      under ? game.totalUnderOdds : game.totalOverOdds,
+      under ? game.totalOverOdds : game.totalUnderOdds
+    );
+  }
+  return null;
+}
+
 function oddsSideParts(game, rank) {
   const side = String(rank?.side || "").trim();
   if (!game || !rank) return { sideLabel: "—", line: "—", odds: "N/A" };
@@ -2042,16 +2092,18 @@ function parlayOddsQuery(game, rank) {
   return `${away} at ${home} ${rank?.market || ""} ${sideLabel} ${line} ${displayBook(game.vendor)}`.replace(/\s+/g, " ").trim();
 }
 
-function oddsBoardRow(game, rank, league) {
+function oddsBoardRow(game, rank, league, rankNumber) {
   const parts = oddsSideParts(game, rank);
   const status = game.scheduleStatus ? ` · ${slateOddsText(statusLabel(game.scheduleStatus))}` : "";
   return `
     <tr>
+      <td class="rank-col">${rankNumber}</td>
       <td>${matchupLinks(league, game.awayTeam, game.homeTeam)}${status}</td>
       <td>${slateOddsText(rank.market || "—")}</td>
       <td>${slateOddsText(parts.sideLabel)}</td>
       <td>${slateOddsText(parts.line)}</td>
       <td>${slateOddsText(parts.odds)}</td>
+      <td>${formatProbability(rankedVigFree(game, rank))}</td>
       <td>${formatSportacularScore(rank.sportacularScore)}</td>
       <td>${slateOddsText(displayBook(game.vendor))}</td>
       <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(parlayOddsHref(game, rank, league))}</td>
@@ -2077,17 +2129,19 @@ function oddsBoardTable(games, tierName, league) {
       <table class="odds-table">
         <thead>
           <tr>
+            <th class="rank-col">#</th>
             <th>Matchup</th>
             <th>Market</th>
             <th>Side</th>
             <th>Line</th>
             <th>Odds</th>
+            <th>Vig-Free</th>
             <th>Score</th>
             <th>Book</th>
             <th>Add</th>
           </tr>
         </thead>
-        <tbody>${rows.map(({ game, rank }) => oddsBoardRow(game, rank, league)).join("")}</tbody>
+        <tbody>${rows.map(({ game, rank }, index) => oddsBoardRow(game, rank, league, index + 1)).join("")}</tbody>
       </table>
     </div>
     ${hidden > 0 ? `<div class="locked-overlay"><h4>Unlock More Bets</h4><p>${hidden} more ranked side${hidden === 1 ? "" : "s"} available in higher tiers.</p></div>` : ""}
@@ -2261,7 +2315,7 @@ function createBetCard(game, tierName = "Rookie", league = "nba") {
   `;
 }
 
-function createPropCard(prop) {
+function createPropCard(prop, rankNumber) {
   const probabilityText =
     prop.league === "nfl" &&
     Number.isFinite(prop.bestModelProbability)
@@ -2288,6 +2342,7 @@ function createPropCard(prop) {
 
   return `
     <tr>
+      <td class="rank-col">${rankNumber}</td>
       <td>${playerTitle}</td>
       <td>${slateOddsText(formatPropTypeLabel(prop.propType))}</td>
       <td>${matchup}${status}</td>
@@ -2313,6 +2368,7 @@ function propsBoardTable(props) {
       <table class="odds-table">
         <thead>
           <tr>
+            <th class="rank-col">#</th>
             <th>Player</th>
             <th>Prop</th>
             <th>Matchup</th>
@@ -2329,7 +2385,7 @@ function propsBoardTable(props) {
             <th>Add</th>
           </tr>
         </thead>
-        <tbody>${props.map(createPropCard).join("")}</tbody>
+        <tbody>${props.map((prop, index) => createPropCard(prop, index + 1)).join("")}</tbody>
       </table>
     </div>
   `;
@@ -8672,3 +8728,52 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+/* Keep the name column on screen while a phone table scrolls sideways. */
+(function installMobileTablePins() {
+  const rankHeaders = new Set(["#", "rank", "no.", "no"]);
+  let frame = 0;
+
+  function pinTable(table) {
+    if (table.classList.contains("odds-summary-table")) return;
+    const headers = [...table.querySelectorAll(":scope > thead > tr:first-child > th")];
+    if (!headers.length) return;
+    const first = headers[0].textContent.replace(/\s+/g, " ").trim().toLowerCase();
+    const rankFirst = headers.length > 1 && (headers[0].classList.contains("rank-col") || rankHeaders.has(first));
+    const labelIndex = rankFirst ? 1 : 0;
+    const mark = (cells) => {
+      cells.forEach((cell, index) => {
+        if (rankFirst && index === 0 && !cell.classList.contains("rank-col")) cell.classList.add("rank-col");
+        if (index === labelIndex && !cell.classList.contains("pin-label")) cell.classList.add("pin-label");
+      });
+    };
+    mark(headers);
+    table.querySelectorAll(":scope > tbody > tr").forEach((row) => mark([...row.children]));
+    const width = rankFirst ? Math.ceil(headers[0].getBoundingClientRect().width) : 0;
+    const next = width + "px";
+    if (table.style.getPropertyValue("--pin-left") !== next) table.style.setProperty("--pin-left", next);
+  }
+
+  function run() {
+    frame = 0;
+    document.querySelectorAll("table.odds-table").forEach(pinTable);
+  }
+
+  function schedule() {
+    if (frame) return;
+    frame = requestAnimationFrame(run);
+  }
+
+  document.addEventListener("DOMContentLoaded", schedule);
+  window.addEventListener("resize", schedule);
+  window.addEventListener("load", schedule);
+  document.addEventListener("click", schedule);
+  if (document.body) {
+    new MutationObserver(schedule).observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden"]
+    });
+  }
+})();
