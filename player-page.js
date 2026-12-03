@@ -44,6 +44,9 @@ const PLAYER_PROPS_CSV = {
 const NFL_PLAYER_GAME_LOGS_CSV_URL =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vS7eg-0liRvxa9q2k6IM2mipst48DHUMa8yXltD8irldOtim2Emic7w0rtl1gfT5xl_AVhR29jBrqY1/pub?gid=528043960&single=true&output=csv";
 
+const NHL_GOALIE_TEAM_LOGS_CSV_URL =
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQYTgu9bsGUhI1gicOOfLrgYHmNMfrl3W1OKhAVs9cdrdd2CagJZSVM3F25hQ8vk0aRK7hapVmbNWQP/pub?gid=593607447&single=true&output=csv";
+
 // ------------------------------------------------------
 // Startup
 // ------------------------------------------------------
@@ -76,7 +79,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Line", "The Line column on the featured play and in All Player Props. The number the sportsbook set. The page can say a number such as 24.5, or - when no line is posted.")}
             ${guideItem("Odds", "The Odds column on the featured play and in All Player Props. The page can say an American price such as -115 or +120, or -.")}
             ${guideItem("Slate Game Odds", "The table under the player card. It lists the markets Sportacular would play for this player's open game. Market can say Total, Spread, or Moneyline. Side can say Over, Under, or a team name. Line can say a number such as 224.5 or -3.5, — for a moneyline, or N/A. Odds can say -110, +150, or N/A. Score can say a number such as 82.4, or —. Book can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the player has no open game, the page says: This player does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
-            ${guideItem("Featured Play", `The one-row table at the top of ${currentLeague === "nfl" ? "Open Player Props" : "Today's Player Props"}. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. Add opens the parlay page when the game has not started, and is hidden once it has. View Trends jumps to Current Player Trends.`)}
+            ${guideItem("Featured Play", `The one-row table at the top of ${currentLeague === "nfl" ? "Open Player Props" : "Today's Player Props"}. It is the prop Sportacular ranks first. If there is no qualifying play, Prop says No Recommended Play and the other cells say -. Rating can say a mix of ★, ½, and ☆, or ☆☆☆☆☆. Confidence can say Early, Elite, Strong, Solid, or Lean. Add opens the parlay page when the game has not started, and is hidden once it has. View Trends jumps to Current Player Trends.${currentLeague === "nfl" ? " Kickers, defensive players, and other positions with no counting columns in the game log do not get that button." : ""}`)}
             ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll.")}
             ${guideItem("Prop", "The Prop column on the featured play and in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards. The featured play can also say No Recommended Play.")}
             ${guideItem("Side", "The Side column on the featured play and in All Player Props. The page can say Over, Under, or No Play.")}
@@ -85,25 +88,25 @@ function renderPlayerProfileGuide() {
             ${guideItem("Model Probability", "The Model Probability column on the featured play. The page can say a percent such as 58.0%, or -.")}
             ${guideItem("Hit Rate", "The Hit Rate column on the featured play. The page can say a percent such as 70%, or -.")}
             ${guideItem("Analytics Insights", "The table under the player card. Insight is the title. Note is the written sentence. Trend Score can say a number such as 12.4, 12.4 (Early) when fewer than 3 games are available, or -. Strength and Risk say Early in that case. Otherwise Strength can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown, and Risk can say Low, Medium, High, or Very High. A missing value says -.")}
-            ${guideItem("Strength", "The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown. If there are no trends, the page says: Sportacular has not generated any qualifying trends for this player yet. Check back after additional games have been played.")}
+            ${guideItem("Strength", `The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown. If there are no trends, the page says: Sportacular has not generated any qualifying trends for this player yet. Check back after additional games have been played.${currentLeague === "nfl" ? " Kickers, defensive players, and other positions with no counting columns in the game log hide this section instead of showing passing, rushing, or receiving trends." : ""}`)}
             ${guideItem("Direction", "The Direction column in Current Player Trends. The page can say Up, Down, or Flat.")}
             ${guideItem("Trend Score", "The Trend Score column in Current Player Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
             ${guideItem("Above Season", "The Above Season column in Current Player Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
             ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
             ${guideItem("Risk Tier", "The Risk column in Current Player Trends. The page can say Low, Medium, or High.")}
             ${guideItem("Season Production", currentLeague === "nfl"
-                ? "The table on the right side of the player card. Use the View menu to switch between Season totals and Per game. A quarterback shows passing and rushing. A running back shows rushing and receiving. A receiver or tight end shows receiving and rushing. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A missing number says —."
+                ? "The table on the right side of the player card. Use the View menu to switch between Season totals and Per game. The rows match that position’s game log. A quarterback shows passing and rushing. A running back shows rushing and receiving. A receiver or tight end shows receiving. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A position with no counting columns in the log hides this card. A missing number says —."
                 : currentLeague === "nba"
                 ? "The table on the right side of the player card. The stats are Games, Points, Rebounds, Assists, Threes, and PRA. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —."
                 : currentLeague === "nhl"
-                ? "The table on the right side of the player card. The stats are Games, Goals, Assists, Points, Shots on Goal, and Saves. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —."
+                ? "The table on the right side of the player card. A skater shows Games, Goals, Assists, Points, and Shots on Goal. A goalie shows Games, Record, Saves, GAA, and Save Percentage. Record is wins, regulation losses, and overtime or shootout losses when there is one, such as 7-4 or 7-4-1. Season totals are the counting stats. Per game divides those totals by games played. GAA and Save Percentage stay rates in both views. Save Percentage uses three decimals, such as .912. GAA uses two decimals. Use the View menu to switch. A missing number says —."
                 : "The table on the right side of the player card. A hitter shows Games, Hits, Runs, RBIs, Home Runs, Total Bases, Walks, and Strikeouts. A pitcher shows Games, Innings Pitched, Strikeouts, Earned Runs, Hits Allowed, and Walks. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —.")}
             ${guideItem("Recent Performance", currentLeague === "nfl"
                 ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nba"
                 ? "The table of the last 10 games. The columns are Date, Opponent, MIN, PTS, REB, AST, 3PM, STL, BLK, and TO. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nhl"
-                ? "The table of the last 10 games. The columns are Date, Opponent, G, A, PTS, SOG, PPP, HIT, and BLK. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
+                ? "The table of the last 10 games. A skater shows Date, Opponent, G, A, PTS, SOG, PPP, HIT, and BLK. A goalie shows Date, Opponent, Result, Saves, Goals Against, and Save %. Save % uses three decimals, such as .912. A relief appearance that did not face every shot leaves Result, Goals Against, and Save % as —. A missing skater number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : "The table of the last 10 games. A hitter shows Date, Opponent, H, R, RBI, HR, TB, BB, and SO. A pitcher shows Date, Opponent, IP, SO, ER, H, and BB. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available.")}
         </div>
     </div>`;
@@ -129,6 +132,9 @@ async function initPlayerPage() {
         await applyCurrentRoster();
         await applyNflSheetGameLogs();
         correctMismatchedSeasonPanels();
+        alignNflSeasonToLogs();
+        await applyNhlGoalieProfile();
+        shapeNhlSkaterCard();
 
         console.log("Player Object:");
 
@@ -805,6 +811,207 @@ function correctMismatchedSeasonPanels() {
     });
 }
 
+const NFL_LOG_STAT_KEYS = {
+    "Passing Yards": "passingYards",
+    "Passing TDs": "passingTDs",
+    "Interceptions": "interceptions",
+    "Completions": "completions",
+    "Pass Attempts": "passAttempts",
+    "Rushing Yards": "rushingYards",
+    "Rushing Attempts": "rushingAttempts",
+    "Rushing TDs": "rushingTDs",
+    "Receptions": "receptions",
+    "Receiving Yards": "receivingYards",
+    "Receiving TDs": "receivingTDs",
+    "Tackles": "tackles",
+    "Sacks": "sacks",
+    "Tackles For Loss": "tacklesForLoss",
+    "Passes Defended": "passesDefended",
+    "Defensive Interceptions": "defensiveInterceptions",
+    "Field Goals Made": "fieldGoalsMade",
+    "Kicking Points": "kickingPoints"
+};
+
+function nflCountingHeaders() {
+    return getGameLogHeaders("nfl").filter((header) => header !== "Date" && header !== "Opponent");
+}
+
+function alignNflSeasonToLogs() {
+    if ((currentLeague || "").toLowerCase() !== "nfl" || !player) return;
+    const logs = player.gameLogs || [];
+
+    if (isNflDefensivePlayer() && nflLogsIncludeDefenseStats()) {
+        player.seasonPanels = countingSeasonPanels([
+            ["Tackles", sumGameLog("tackles")],
+            ["Sacks", sumGameLog("sacks")],
+            ["Tackles For Loss", sumGameLog("tacklesForLoss")],
+            ["Passes Defended", sumGameLog("passesDefended")],
+            ["Defensive Interceptions", sumGameLog("defensiveInterceptions")]
+        ], logs.length);
+        return;
+    }
+
+    if (isNflKickerPlayer() && nflLogsIncludeKickingStats()) {
+        player.seasonPanels = countingSeasonPanels([
+            ["Field Goals Made", sumGameLog("fieldGoalsMade")],
+            ["Kicking Points", sumGameLog("kickingPoints")]
+        ], logs.length);
+        return;
+    }
+
+    const headers = nflCountingHeaders();
+    if (!headers.length) {
+        player.seasonPanels = [];
+        return;
+    }
+    if (!logs.length) return;
+
+    player.seasonPanels = countingSeasonPanels(
+        headers.map((label) => [label, sumGameLog(NFL_LOG_STAT_KEYS[label])]),
+        logs.length
+    );
+}
+
+function isNhlGoalie() {
+    if ((currentLeague || "").toLowerCase() !== "nhl") return false;
+    const position = String(player?.hero?.position || "").trim().toUpperCase();
+    const group = String(player?.positionGroup || "").trim().toUpperCase();
+    return position === "G" || position === "GOALIE" || position === "GOALTENDER"
+        || group === "G" || group === "GOALIE" || group === "GOALTENDER";
+}
+
+function nhlSavesLabel(label) {
+    return /^saves(\s*\/\s*game)?$/i.test(String(label || "").trim());
+}
+
+function shapeNhlSkaterCard() {
+    if ((currentLeague || "").toLowerCase() !== "nhl" || !player || isNhlGoalie()) return;
+    (player.seasonPanels || []).forEach((panel) => {
+        if (Array.isArray(panel?.stats)) {
+            panel.stats = panel.stats.filter((stat) => !nhlSavesLabel(stat?.label));
+        }
+    });
+    const cards = player.quickStats?.cards;
+    if (Array.isArray(cards)) {
+        player.quickStats.cards = cards.filter((stat) => !nhlSavesLabel(stat?.label));
+    }
+}
+
+function formatSavePercentage(value) {
+    if (value === null || value === undefined || value === "") return "—";
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    const text = number.toFixed(3);
+    return text.startsWith("0.") ? text.slice(1) : text;
+}
+
+async function applyNhlGoalieProfile() {
+    if (!isNhlGoalie() || !player) return;
+    const logs = player.gameLogs || [];
+    let teamRows = [];
+
+    try {
+        if (typeof parseCSV === "function") {
+            const response = await fetch(NHL_GOALIE_TEAM_LOGS_CSV_URL);
+            if (response.ok) teamRows = parseCSV(await response.text());
+        }
+    } catch (error) {
+        console.error("NHL goalie team log lookup failed:", error);
+    }
+
+    const byGameOpponent = new Map();
+    teamRows.forEach((row) => {
+        const key = `${String(row["Game ID"] || "").trim()}|${String(row.Opponent || "").trim().toLowerCase()}`;
+        if (key !== "|") byGameOpponent.set(key, row);
+    });
+
+    let wins = 0;
+    let losses = 0;
+    let extra = 0;
+    let matched = 0;
+    let goalsAgainst = 0;
+    let matchedSaves = 0;
+    let saves = 0;
+
+    logs.forEach((game) => {
+        const gameSaves = Number(game.saves);
+        if (Number.isFinite(gameSaves)) saves += gameSaves;
+        const key = `${String(game.gameId || "").trim()}|${String(game.opponent || "").trim().toLowerCase()}`;
+        const team = byGameOpponent.get(key);
+        const teamSaves = team ? Number(team.Saves) : NaN;
+        const facedEveryShot = Boolean(team)
+            && Number.isFinite(gameSaves)
+            && Number.isFinite(teamSaves)
+            && gameSaves === teamSaves;
+
+        if (!facedEveryShot) {
+            game.result = "";
+            game.goalsAgainst = null;
+            game.savePct = null;
+            return;
+        }
+
+        const result = String(team.Result || "").trim().toUpperCase();
+        const allowed = Number(team["Goals Allowed"]);
+        game.result = result;
+        game.goalsAgainst = Number.isFinite(allowed) ? allowed : null;
+        game.savePct = Number.isFinite(allowed) && gameSaves + allowed > 0
+            ? gameSaves / (gameSaves + allowed)
+            : null;
+
+        if (result === "W" || result === "OTW" || result === "SOW") wins += 1;
+        else if (result === "L") losses += 1;
+        else if (result === "OTL" || result === "SOL") extra += 1;
+
+        if (Number.isFinite(allowed)) {
+            matched += 1;
+            goalsAgainst += allowed;
+            matchedSaves += gameSaves;
+        }
+    });
+
+    const record = (wins || losses || extra)
+        ? (extra ? `${wins}-${losses}-${extra}` : `${wins}-${losses}`)
+        : null;
+    const gaa = matched ? goalsAgainst / matched : null;
+    const savePct = matchedSaves + goalsAgainst > 0
+        ? matchedSaves / (matchedSaves + goalsAgainst)
+        : null;
+    const games = logs.length;
+
+    player.seasonPanels = [
+        {
+            title: "Season Production",
+            stats: [
+                { label: "Games", value: games },
+                { label: "Record", value: record },
+                { label: "Saves", value: saves },
+                { label: "GAA", value: gaa },
+                { label: "Save Percentage", value: savePct }
+            ]
+        },
+        {
+            title: "Per Game",
+            stats: [
+                { label: "Games", value: games },
+                { label: "Record", value: record },
+                { label: "Saves / Game", value: games ? saves / games : null },
+                { label: "GAA", value: gaa },
+                { label: "Save Percentage", value: savePct }
+            ]
+        }
+    ];
+
+    if (player.quickStats && typeof player.quickStats === "object") {
+        player.quickStats.cards = [
+            { label: "Record", value: record },
+            { label: "Saves", value: saves },
+            { label: "GAA", value: gaa },
+            { label: "Save Percentage", value: savePct }
+        ];
+    }
+}
+
 function seasonStatRows(stats) {
     return (stats || []).map((stat) => [
         stat.label,
@@ -1173,6 +1380,17 @@ function getGameLogHeaders(league) {
 
         case "nhl": {
 
+            if (isNhlGoalie()) {
+                return [
+                    "Date",
+                    "Opponent",
+                    "Result",
+                    "Saves",
+                    "Goals Against",
+                    "Save %"
+                ];
+            }
+
             return [
                 "Date",
                 "Opponent",
@@ -1519,6 +1737,21 @@ function createNHLGameLogRow(game) {
 
     const tr = document.createElement("tr");
 
+    if (isNhlGoalie()) {
+        const goalsAgainst = game.goalsAgainst === null || game.goalsAgainst === undefined || game.goalsAgainst === ""
+            ? "—"
+            : showLogStat(game.goalsAgainst, "—");
+        tr.innerHTML = `
+            <td>${formatGameDate(game.gameDate)}</td>
+            <td>${game.opponent ?? "-"}</td>
+            <td>${game.result || "—"}</td>
+            <td>${showLogStat(game.saves, "0")}</td>
+            <td>${goalsAgainst}</td>
+            <td>${formatSavePercentage(game.savePct)}</td>
+        `;
+        return tr;
+    }
+
     tr.innerHTML = `
         <td>${formatGameDate(game.gameDate)}</td>
         <td>${game.opponent ?? "-"}</td>
@@ -1823,10 +2056,14 @@ function renderProps() {
     }
 
     if (topPropTrendButton) {
-        topPropTrendButton.style.display = "";
-        topPropTrendButton.onclick = () => {
-            document.getElementById("trend-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        };
+        if (nflHidesTrendTable()) {
+            topPropTrendButton.style.display = "none";
+        } else {
+            topPropTrendButton.style.display = "";
+            topPropTrendButton.onclick = () => {
+                document.getElementById("trend-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            };
+        }
     }
 
     setFeaturedParlay(topProp);
@@ -2268,6 +2505,29 @@ function parseProfileCSV(text) {
     });
 }
 
+function nflProfileTrendAllowed(statType) {
+    const headers = new Set(nflCountingHeaders().map((header) => header.toLowerCase()));
+    const name = String(statType || "").trim().toLowerCase();
+    if (!name || !headers.size) return false;
+    if (headers.has(name)) return true;
+    const aliases = {
+        "rush yards": "rushing yards",
+        "rush attempts": "rushing attempts",
+        "rush tds": "rushing tds",
+        "rushing td": "rushing tds",
+        "pass yards": "passing yards",
+        "pass tds": "passing tds",
+        "passing td": "passing tds",
+        "receiving td": "receiving tds"
+    };
+    return headers.has(aliases[name] || "");
+}
+
+function nflHidesTrendTable() {
+    if ((currentLeague || "").toLowerCase() !== "nfl") return false;
+    return isNflKickerPlayer() || isNflDefensivePlayer() || !nflCountingHeaders().length;
+}
+
 function renderTrendCards() {
     
     console.log(
@@ -2285,7 +2545,18 @@ function renderTrendCards() {
 
     if (!grid || !section) return;
 
-    if (!playerTrendRows.length) {
+    if (nflHidesTrendTable()) {
+        section.hidden = true;
+        grid.innerHTML = "";
+        return;
+    }
+
+    let sourceRows = playerTrendRows;
+    if ((currentLeague || "").toLowerCase() === "nfl") {
+        sourceRows = sourceRows.filter((row) => nflProfileTrendAllowed(row["Stat Type"]));
+    }
+
+    if (!sourceRows.length) {
 
         section.hidden = false;
 
@@ -2303,7 +2574,7 @@ function renderTrendCards() {
         .replace(/>/g, "&" + "gt;")
         .replace(/"/g, "&" + "quot;");
 
-    const ranked = [...playerTrendRows].sort(
+    const ranked = [...sourceRows].sort(
         (a, b) => Number(b["Trend Score"]) - Number(a["Trend Score"])
     );
 
@@ -2485,6 +2756,19 @@ function formatStatValue(value, label = "") {
     }
 
     const lower = String(label).toLowerCase();
+
+    if (lower === "gaa" || lower.includes("goals against average")) {
+        return number.toFixed(2);
+    }
+
+    if (
+        lower === "save %" ||
+        lower === "sv%" ||
+        lower.includes("save percentage") ||
+        lower.includes("save pct")
+    ) {
+        return formatSavePercentage(number);
+    }
 
     if (
         /\.\d{3,}/.test(String(value).trim()) &&

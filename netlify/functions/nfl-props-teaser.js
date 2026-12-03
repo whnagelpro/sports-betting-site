@@ -115,20 +115,7 @@ function normalizeDate(value) {
 }
 
 function getTodayDateString() {
-  const today = new Date();
-
-  const year =
-    today.getFullYear();
-
-  const month =
-    String(today.getMonth() + 1)
-      .padStart(2, "0");
-
-  const day =
-    String(today.getDate())
-      .padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date());
 }
 
 /*
@@ -295,16 +282,27 @@ exports.handler = async function () {
         team: safeText(row["Team"])
       };
 
+      const bestSide = safeText(row["Best Side"]);
+      const sportacularScore = toNumber(row["Sportacular Score"]);
+      const scoreFields = {
+        sportacularScore: Number.isFinite(sportacularScore) ? sportacularScore : null,
+        confidenceTier: safeText(row["Confidence Tier"]),
+        riskTier: safeText(row["Risk Tier"]),
+        lineHitRate: safeText(row["Line Hit Rate"])
+      };
+
       if (
         playerName &&
         vendor &&
         propType &&
         lineValue !== "" &&
         overOdds !== "" &&
-        !Number.isNaN(evOver)
+        !Number.isNaN(evOver) &&
+        (bestSide === "Over" || !bestSide)
       ) {
         props.push({
           ...sharedFields,
+          ...scoreFields,
           betType: "Over",
           genericOdds: overOdds,
           impliedProbability:
@@ -319,10 +317,12 @@ exports.handler = async function () {
         propType &&
         lineValue !== "" &&
         underOdds !== "" &&
-        !Number.isNaN(evUnder)
+        !Number.isNaN(evUnder) &&
+        (bestSide === "Under" || !bestSide)
       ) {
         props.push({
           ...sharedFields,
+          ...scoreFields,
           betType: "Under",
           genericOdds: underOdds,
           impliedProbability:
@@ -333,7 +333,7 @@ exports.handler = async function () {
     });
 
     const topProps = props
-      .sort((a, b) => b.ev - a.ev)
+      .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1) || (b.ev || 0) - (a.ev || 0))
       .slice(0, 5);
 
     return {
