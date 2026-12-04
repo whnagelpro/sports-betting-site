@@ -308,9 +308,15 @@
 
 .section-header{
     display:flex;
-    justify-content:space-between;
-    align-items:flex-end;
+    justify-content:flex-start;
+    align-items:flex-start;
+    flex-direction:column;
     margin-bottom:28px;
+}
+
+#player-board-link{
+    align-self:flex-start;
+    margin-top:12px;
 }
 
 .section-eyebrow{

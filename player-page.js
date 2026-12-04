@@ -66,7 +66,7 @@ function renderPlayerProfileGuide() {
     slot.dataset.ready = "1";
     slot.innerHTML = `<div class="guide-panel profile-guide">
         <h3 class="guide-panel-title">How to Read This Player Profile</h3>
-        <p class="guide-panel-text">Hover over any term below for a quick explanation in plain English.</p>
+        <p class="guide-panel-text">Tap a term to read the definition. On a computer, hover works too.</p>
         <div class="guide-panel-links">
             ${guideItem("Player", "The table on the left side of the player card. Team is the player's current roster team. Position is the roster position. The game row says Tonight or Next game. The cell says at or vs the opponent, then the status, such as Scheduled. That row is hidden when the team has no open game.")}
             ${guideItem("Rating", "The Rating column on the featured play. Up to five stars. The page can say a mix of ★, ½, and ☆, or ☆☆☆☆☆ when a rating is not available.")}
@@ -83,14 +83,18 @@ function renderPlayerProfileGuide() {
             ${guideItem("All Player Props", "The table under the featured play. It lists every Over or Under play for this player. If the player has a game but no props are posted, the page says: This player has a game on the slate, but no props are on the board yet. If the player has no game on the slate, the page says: This player does not have a game on the current slate, so there are no props to show. If props are posted but none are an Over or Under, the page says: Props are posted, but none of them are an Over or Under play. If the only props are for a finished game, the page says: This player's props are for a game that is already final, postponed, or cancelled. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll.")}
             ${guideItem("Prop", "The Prop column on the featured play and in All Player Props. The name of the market, such as Points, Rebounds, or Passing Yards. The featured play can also say No Recommended Play.")}
             ${guideItem("Side", "The Side column on the featured play and in All Player Props. The page can say Over, Under, or No Play.")}
-            ${guideItem("Score", "The Score column on the featured play and in All Player Props. A 0 to 100 Sportacular Score. The page can say a number such as 82.40, or -.")}
+            ${guideItem("Score", "The question it answers: which Play should rank first on the board? This is the sort. The Score column is a 0 to 100 Sportacular Score. The page can say a number such as 82.40, or -.")}
+            ${guideItem("Sportacular Edge", "The question it answers: how good is the price, blending price edge and EV? This is not the win chance. On the props board it is the Edge column.")}
+            ${guideItem("Model Confidence", "The question it answers: how much support is behind that output? On a prop it uses the probability and the price edge. On a game it uses how many games are logged. It is not Trend Confidence.")}
+            ${guideItem("Trend Score", "The question it answers: is the last 5 above or below the season average? This one can be negative. +16.7 means 16.7% above the season rate. The Trend Score column in Current Player Trends can say +12.4 or -8.1.")}
+            ${guideItem("Trend Confidence", "The question it answers: which trend rows deserve the top of the trend list? Used only to rank trends. It is not Model Confidence and it is not the Confidence word on the featured play.")}
+            ${guideItem("Overall Rating", "The question it answers: where does the team sit in the league? 15% offense, 10% defense or pitching, 75% record. This is not a bet score and it is not the star rating on the featured play. Open the team profile for the number.")}
             ${guideItem("EV", "The EV column on the featured play and in All Player Props. The Model Edge percent. The page can say a percent such as 10.0%, or -.")}
             ${guideItem("Model Probability", "The Model Probability column on the featured play. The page can say a percent such as 58.0%, or -.")}
             ${guideItem("Hit Rate", "The Hit Rate column on the featured play. The page can say a percent such as 70%, or -.")}
             ${guideItem("Analytics Insights", "The table under the player card. Insight is the title. Note is the written sentence. Trend Score can say a number such as 12.4, 12.4 (Early) when fewer than 3 games are available, or -. Strength and Risk say Early in that case. Otherwise Strength can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown, and Risk can say Low, Medium, High, or Very High. A missing value says -.")}
             ${guideItem("Strength", `The Strength column in Current Player Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown. If there are no trends, the page says: Sportacular has not generated any qualifying trends for this player yet. Check back after additional games have been played.${currentLeague === "nfl" ? " Kickers, defensive players, and other positions with no counting columns in the game log hide this section instead of showing passing, rushing, or receiving trends." : ""}`)}
             ${guideItem("Direction", "The Direction column in Current Player Trends. The page can say Up, Down, or Flat.")}
-            ${guideItem("Trend Score", "The Trend Score column in Current Player Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
             ${guideItem("Above Season", "The Above Season column in Current Player Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
             ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
             ${guideItem("Risk Tier", "The Risk column in Current Player Trends. The page can say Low, Medium, or High.")}
@@ -100,7 +104,7 @@ function renderPlayerProfileGuide() {
                 ? "The table on the right side of the player card. The stats are Games, Points, Rebounds, Assists, Threes, and PRA. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —."
                 : currentLeague === "nhl"
                 ? "The table on the right side of the player card. A skater shows Games, Goals, Assists, Points, and Shots on Goal. A goalie shows Games, Record, Saves, GAA, and Save Percentage. Record is wins, regulation losses, and overtime or shootout losses when there is one, such as 7-4 or 7-4-1. Season totals are the counting stats. Per game divides those totals by games played. GAA and Save Percentage stay rates in both views. Save Percentage uses three decimals, such as .912. GAA uses two decimals. Use the View menu to switch. A missing number says —."
-                : "The table on the right side of the player card. A hitter shows Games, Hits, Runs, RBIs, Home Runs, Total Bases, Walks, and Strikeouts. A pitcher shows Games, Innings Pitched, Strikeouts, Earned Runs, Hits Allowed, and Walks. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —.")}
+                : "The table on the right side of the player card. A hitter shows Games, Hits, Runs, RBIs, Home Runs, Total Bases, Walks, and Strikeouts. AVG, OBP, and SLG need at-bats, and the published log does not include at-bats, so those rates are not invented here. A pitcher shows Games, Innings Pitched, Strikeouts, Earned Runs, Hits Allowed, Walks, WHIP, and ERA. WHIP and ERA are calculated from innings, hits, walks, and earned runs. Wins and losses are not in the published log, so they are not shown. Season totals are the counting stats. Per game divides those totals by games played. WHIP and ERA stay season rates in both views. Use the View menu to switch. A missing number says —.")}
             ${guideItem("Recent Performance", currentLeague === "nfl"
                 ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nba"
@@ -133,6 +137,7 @@ async function initPlayerPage() {
         await applyNflSheetGameLogs();
         correctMismatchedSeasonPanels();
         alignNflSeasonToLogs();
+        applyMlbRateStats();
         await applyNhlGoalieProfile();
         shapeNhlSkaterCard();
 
@@ -748,6 +753,40 @@ function panelsAreMlbHitterStats(panels) {
         (panel?.stats || []).map(stat => String(stat?.label || "").trim().toLowerCase())
     );
     return labels.includes("hits") && labels.includes("rbis") && labels.includes("home runs");
+}
+
+function baseballOuts(value) {
+    const text = String(value ?? "").trim();
+    const baseball = text.match(/^(\d+)\.(\d)$/);
+    if (baseball) return Number(baseball[1]) * 3 + Number(baseball[2]);
+    const number = Number(text);
+    if (!Number.isFinite(number)) return 0;
+    const whole = Math.floor(number);
+    const tenth = Math.round((number - whole) * 10);
+    if (tenth >= 0 && tenth <= 2) return whole * 3 + tenth;
+    return Math.round(number * 3);
+}
+
+function applyMlbRateStats() {
+    if ((currentLeague || "").toLowerCase() !== "mlb" || !player || isMlbHitterPlayer()) return;
+    const season = (player.seasonPanels || []).find((panel) => panel?.title === "Season Production");
+    if (!season || !Array.isArray(season.stats)) return;
+    const valueOf = (label) => season.stats.find((stat) => String(stat?.label || "").toLowerCase() === label)?.value;
+    const outs = baseballOuts(valueOf("innings pitched"));
+    const hits = Number(valueOf("hits allowed"));
+    const walks = Number(valueOf("walks"));
+    const earnedRuns = Number(valueOf("earned runs"));
+    if (!outs || ![hits, walks, earnedRuns].every(Number.isFinite)) return;
+    const innings = outs / 3;
+    const already = new Set(season.stats.map((stat) => String(stat?.label || "").toUpperCase()));
+    if (!already.has("WHIP")) season.stats.push({ label: "WHIP", value: (hits + walks) / innings });
+    if (!already.has("ERA")) season.stats.push({ label: "ERA", value: (earnedRuns * 9) / innings });
+    const perGame = (player.seasonPanels || []).find((panel) => String(panel?.title || "").toLowerCase() === "per game");
+    if (perGame && Array.isArray(perGame.stats)) {
+        const have = new Set(perGame.stats.map((stat) => String(stat?.label || "").toUpperCase()));
+        if (!have.has("WHIP")) perGame.stats.push({ label: "WHIP", value: (hits + walks) / innings });
+        if (!have.has("ERA")) perGame.stats.push({ label: "ERA", value: (earnedRuns * 9) / innings });
+    }
 }
 
 function isMlbHitterPlayer() {
@@ -2555,6 +2594,14 @@ function renderTrendCards() {
     if ((currentLeague || "").toLowerCase() === "nfl") {
         sourceRows = sourceRows.filter((row) => nflProfileTrendAllowed(row["Stat Type"]));
     }
+    if ((currentLeague || "").toLowerCase() === "nhl") {
+        sourceRows = sourceRows.filter((row) => {
+            const stat = String(row["Stat Type"] || "").trim().toLowerCase();
+            if (stat.includes("power play")) return false;
+            if (isNhlGoalie()) return stat === "saves";
+            return stat !== "saves";
+        });
+    }
 
     if (!sourceRows.length) {
 
@@ -2757,7 +2804,7 @@ function formatStatValue(value, label = "") {
 
     const lower = String(label).toLowerCase();
 
-    if (lower === "gaa" || lower.includes("goals against average")) {
+    if (lower === "gaa" || lower.includes("goals against average") || lower === "era" || lower === "whip") {
         return number.toFixed(2);
     }
 

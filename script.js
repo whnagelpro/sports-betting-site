@@ -1075,12 +1075,16 @@ function renderLeaderboard(containerId, games, tierName = "Rookie", league = "nb
   );
 
   const plays = allRankings.filter((item) => item.side && item.side !== "No Play" && Number.isFinite(item.sportacularScore));
-  const pool = plays.length ? plays : allRankings;
+  if (!plays.length) {
+    container.innerHTML = `<p class="board-note">No ranked Plays in this view. Live and Upcoming below still lists the other sides, including No Play on Veteran and above.</p>`;
+    return new Set();
+  }
 
   const limited = splitBalanced(
-    pool.sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1)),
+    plays.sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1)),
     rules.showLeaderboardCount
   );
+  const shownKeys = new Set();
   const rows = [];
   const addGroup = (title, items) => {
     if (!items.length) return;
@@ -1103,6 +1107,7 @@ function renderLeaderboard(containerId, games, tierName = "Rookie", league = "nb
           </thead>
           <tbody>
             ${items.map((item, index) => {
+              shownKeys.add(sideKey([item.sourceGame?.gameId, item.vendor, item.market, item.side]));
               const parts = oddsSideParts(item.sourceGame, item);
               return `
               <tr>
@@ -1126,23 +1131,26 @@ function renderLeaderboard(containerId, games, tierName = "Rookie", league = "nb
   addGroup("Live", limited.live);
   addGroup("Upcoming", limited.upcoming);
 
-  container.innerHTML = rows.join("");
+  container.innerHTML = `<p class="board-note">Ranked Plays only. This is the sort. Live and Upcoming below is the rest of the board, including No Play on Veteran and above, with Edge and Model Confidence.</p>${rows.join("")}`;
+  return shownKeys;
 }
 
 function renderPropsLeaderboard(containerId, props, limit = 5) {
   const container = document.getElementById(containerId);
-  if (!container) return;
+  const shownKeys = new Set();
+  if (!container) return shownKeys;
 
-  if (!props || props.length === 0) {
+  const plays = (props || []).filter((prop) => isPlayableSide(prop.bestSide) && Number.isFinite(prop.sportacularScore));
+  if (!plays.length) {
     container.innerHTML = `
-      <div class="filter-summary-empty">No props available for the current filters.</div>
+      <div class="filter-summary-empty">No Play rows stay on Live and Upcoming. None of the current filters have a ranked Play.</div>
     `;
-    return;
+    return shownKeys;
   }
 
-  const ranked = [...props].sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1));
+  const ranked = [...plays].sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1));
   const groups = splitBalanced(ranked, limit);
-  const blocks = [];
+  const blocks = [`<p class="board-note">Ranked Plays only. Live and Upcoming below keeps the other props, including No Play, with Edge, Model Confidence, and Trend Score.</p>`];
   const addGroup = (title, items) => {
     if (!items.length) return;
     blocks.push(`<div class="leaderboard-group">${title}</div>`);
@@ -1164,6 +1172,7 @@ function renderPropsLeaderboard(containerId, props, limit = 5) {
             </thead>
             <tbody>
               ${items.map((prop, index) => {
+                shownKeys.add(sideKey([prop.gameId, prop.playerId || getPropFullName(prop), prop.propType, prop.lineValue, prop.bestSide, prop.vendor]));
                 const fullName = getPropFullName(prop);
                 const playerCell = prop.playerId && prop.league
                   ? `<a class="player-link" href="player.html?league=${encodeURIComponent(prop.league)}&id=${encodeURIComponent(prop.playerId)}">${fullName}</a>`
@@ -1190,6 +1199,7 @@ function renderPropsLeaderboard(containerId, props, limit = 5) {
   addGroup("Live", groups.live);
   addGroup("Upcoming", groups.upcoming);
   container.innerHTML = blocks.join("");
+  return shownKeys;
 }
 
 function readSheetNumber(value) {
@@ -1295,6 +1305,8 @@ function buildRankingsFromRow(row) {
       side,
       ev: ev === null ? NaN : ev,
       sportacularScore: score,
+      sportacularEdge: readSheetNumber(row[`${market.market} Sportacular Edge`]),
+      modelConfidence: readSheetNumber(row[`${market.market} Model Confidence`]),
       risk: safeText(row[market.riskKey], "—"),
       confidence: safeText(row[market.confidenceKey], "—"),
       hitRate: oddsMarketHitRate(row, market.market, side),
@@ -1555,8 +1567,10 @@ function buildPropsFromRows(rows, league = "mlb") {
 
     } else {
 
-      // P15 explicitly decided No Play.
-      return;
+      betType = "No Play";
+      ev = Number.isFinite(bestEV) ? bestEV : NaN;
+      probability = Number.isFinite(bestModelProbability) ? bestModelProbability : NaN;
+      selectedOdds = genericOdds || overOdds || underOdds;
 
     }
 
@@ -1585,7 +1599,7 @@ function buildPropsFromRows(rows, league = "mlb") {
       !vendor ||
       !propType ||
       lineValue === "" ||
-      !Number.isFinite(ev)
+      (betType !== "No Play" && !Number.isFinite(ev))
     ) {
       return;
     }
@@ -1842,6 +1856,7 @@ function buildNFLPropsFromRows(rows) {
         sportacularEdge,
         confidenceTier,
         lineHitRate,
+        trendScore: toNumber(row["Trend Score"]),
 
         awayTeam,
         homeTeam,
@@ -1888,12 +1903,57 @@ function buildNFLPropsFromRows(rows) {
         confidenceTier,
         lineHitRate,
 
+        trendScore: toNumber(row["Trend Score"]),
+
         awayTeam,
         homeTeam,
         gameLabel
       });
     }
-  }
+    }
+
+    const namedSide = bestSide.trim().toLowerCase();
+    if (
+      namedSide !== "over" &&
+      namedSide !== "under" &&
+      playerName &&
+      vendor &&
+      propType &&
+      lineValue !== ""
+    ) {
+      props.push({
+        gameDate,
+        playerId,
+        gameId: safeText(row["Game Id"], ""),
+        league: "nfl",
+        playerName,
+        playerFirstName,
+        playerLastName,
+        vendor,
+        propType,
+        lineValue,
+        betType: "No Play",
+        overOdds: overPrice,
+        underOdds,
+        genericOdds: listedOdds || overPrice || underOdds,
+        impliedProbability: bestModelProbability,
+        ev: Number.isFinite(bestEV) ? bestEV : NaN,
+        bestSide: bestSide || "No Play",
+        bestEV,
+        bestModelProbability,
+        bestPriceEdge,
+        riskTier,
+        modelConfidence,
+        sportacularScore,
+        sportacularEdge,
+        confidenceTier,
+        lineHitRate,
+        trendScore: toNumber(row["Trend Score"]),
+        awayTeam,
+        homeTeam,
+        gameLabel
+      });
+    }
   });
 
   const bestMarkets = new Map();
@@ -1998,6 +2058,29 @@ function rankedVigFree(game, rank) {
 function oddsSideParts(game, rank) {
   const side = String(rank?.side || "").trim();
   if (!game || !rank) return { sideLabel: "—", line: "—", odds: "N/A" };
+  if (side.toLowerCase() === "no play") {
+    if (rank.market === "Total") {
+      return {
+        sideLabel: "No Play",
+        line: formatLineValue(game.totalValue),
+        odds: `${formatAmericanOdds(game.totalOverOdds)} / ${formatAmericanOdds(game.totalUnderOdds)}`
+      };
+    }
+    if (rank.market === "Spread") {
+      return {
+        sideLabel: "No Play",
+        line: `${formatLineValue(game.spreadAwayValue)} / ${formatLineValue(game.spreadHomeValue)}`,
+        odds: `${formatAmericanOdds(game.spreadAwayOdds)} / ${formatAmericanOdds(game.spreadHomeOdds)}`
+      };
+    }
+    if (rank.market === "Moneyline") {
+      return {
+        sideLabel: "No Play",
+        line: "—",
+        odds: `${formatAmericanOdds(game.moneylineAwayOdds)} / ${formatAmericanOdds(game.moneylineHomeOdds)}`
+      };
+    }
+  }
   if (rank.market === "Total") {
     return {
       sideLabel: side || "—",
@@ -2105,25 +2188,51 @@ function oddsBoardRow(game, rank, league, rankNumber) {
       <td>${slateOddsText(parts.odds)}</td>
       <td>${formatProbability(rankedVigFree(game, rank))}</td>
       <td>${formatSportacularScore(rank.sportacularScore)}</td>
+      <td>${formatSportacularScore(rank.sportacularEdge)}</td>
+      <td>${formatSportacularScore(rank.modelConfidence)}</td>
+      <td>${slateOddsText(rank.confidence || "—")}</td>
       <td>${slateOddsText(displayBook(game.vendor))}</td>
       <td>${gameHasStarted(game.scheduleStatus) ? "" : parlayAddLink(parlayOddsHref(game, rank, league))}</td>
     </tr>
   `;
 }
 
-function oddsBoardTable(games, tierName, league) {
+function sideKey(parts) {
+  return parts.map((part) => String(part ?? "").trim().toLowerCase()).join("|");
+}
+
+function tierSeesNoPlay(tierName) {
+  return tierName && tierName !== "Rookie";
+}
+
+function isNoPlaySide(side) {
+  return String(side || "").trim().toLowerCase() === "no play";
+}
+
+function oddsBoardTable(games, tierName, league, hideKeys) {
   const rules = TIER_RULES[tierName] || TIER_RULES.Rookie;
+  const hiddenKeys = hideKeys || new Set();
   let hidden = 0;
   const rows = [];
   games.forEach((game) => {
     const ranked = [...(game.rankings || [])]
-      .filter((item) => String(item.side || "").trim().toLowerCase() !== "no play")
+      .filter((item) => {
+        const noPlay = isNoPlaySide(item.side);
+        if (noPlay && !tierSeesNoPlay(tierName)) return false;
+        const key = sideKey([game.gameId, game.vendor, item.market, item.side]);
+        return !hiddenKeys.has(key);
+      })
       .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1));
     hidden += Math.max(ranked.length - rules.maxRankingsPerGame, 0);
     ranked.slice(0, rules.maxRankingsPerGame).forEach((rank) => rows.push({ game, rank }));
   });
-  rows.sort((a, b) => (b.rank.sportacularScore ?? -1) - (a.rank.sportacularScore ?? -1));
-  if (!rows.length) return `<p class="player-directory-message">No Sportacular play in this group.</p>`;
+  rows.sort((a, b) => {
+    const aPlay = isNoPlaySide(a.rank.side) ? 1 : 0;
+    const bPlay = isNoPlaySide(b.rank.side) ? 1 : 0;
+    if (aPlay !== bPlay) return aPlay - bPlay;
+    return (b.rank.sportacularScore ?? -1) - (a.rank.sportacularScore ?? -1);
+  });
+  if (!rows.length) return `<p class="player-directory-message">No additional sides in this group. Ranked Plays are in the table above.</p>`;
   return `
     <div class="odds-table-wrap pin-last-col">
       <table class="odds-table">
@@ -2137,6 +2246,9 @@ function oddsBoardTable(games, tierName, league) {
             <th>Odds</th>
             <th>Vig-Free</th>
             <th>Score</th>
+            <th>Edge</th>
+            <th>Model Confidence</th>
+            <th>Confidence Tier</th>
             <th>Book</th>
             <th>Add</th>
           </tr>
@@ -2350,6 +2462,9 @@ function createPropCard(prop, rankNumber) {
       <td>${slateOddsText(formatLineValue(prop.lineValue))}</td>
       <td>${slateOddsText(oddsToShow)}</td>
       <td>${formatSportacularScore(prop.sportacularScore)}</td>
+      <td>${formatSportacularScore(prop.sportacularEdge)}</td>
+      <td>${formatSportacularScore(prop.modelConfidence)}</td>
+      <td>${Number.isFinite(Number(prop.trendScore)) ? formatTrendScore(prop.trendScore) : "—"}</td>
       <td class="${getEVClass(prop.ev)}">${formatEV(prop.ev)}</td>
       <td>${slateOddsText(displayBook(prop.vendor))}</td>
       <td>${slateOddsText(confidenceText)}</td>
@@ -2376,6 +2491,9 @@ function propsBoardTable(props) {
             <th>Line</th>
             <th>Odds</th>
             <th>Score</th>
+            <th>Edge</th>
+            <th>Model Confidence</th>
+            <th>Trend Score</th>
             <th>EV</th>
             <th>Book</th>
             <th>Confidence</th>
@@ -2853,7 +2971,7 @@ if (
       .map(([id]) => id)
   );
   const todaysProps = props
-    .filter((prop) => (league === "nfl" ? isOnScheduleSlate(league, prop) : prop.gameDate === today) && isPlayableSide(prop.bestSide))
+    .filter((prop) => (league === "nfl" ? isOnScheduleSlate(league, prop) : prop.gameDate === today))
     .filter((prop) => !prop.gameId || !finals.has(String(prop.gameId)))
     .map((prop) => ({ ...prop, scheduleStatus: lookupScheduleStatus(statuses, prop) }))
     .sort((a, b) => (b.sportacularScore ?? -1) - (a.sportacularScore ?? -1));
@@ -2916,15 +3034,45 @@ function populatePropTypeFilter(selectId, items, onChange) {
   select.onchange = () => onChange();
 }
 
+function ensurePlayerCombo(select) {
+  if (!select) return null;
+  const inputId = `${select.id}-search`;
+  let input = document.getElementById(inputId);
+  if (!input) {
+    input = document.createElement("input");
+    input.id = inputId;
+    input.type = "search";
+    input.className = "sportsbook-select player-combo-input";
+    input.placeholder = "Type a player";
+    input.autocomplete = "off";
+    input.setAttribute("aria-label", "Type a player name");
+    select.parentNode.insertBefore(input, select);
+  }
+  return input;
+}
+
 function populatePlayerFilter(selectId, items, onChange) {
   const select = document.getElementById(selectId);
   if (!select) return;
 
+  const input = ensurePlayerCombo(select);
+  const query = (input?.value || "").trim().toLowerCase();
   const currentValue = select.value || "All";
-  const players = [...new Set(items.map(getPropFullName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  let players = [...new Set(items.map(getPropFullName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (query) players = players.filter((name) => name.toLowerCase().includes(query));
 
-  populateSelectOptions(selectId, players, "All Players", currentValue);
-  select.onchange = () => onChange();
+  populateSelectOptions(selectId, players, query ? "Matching players" : "All Players", currentValue);
+  if (!select.dataset.comboBound) {
+    select.dataset.comboBound = "1";
+    select.addEventListener("change", () => {
+      if (input && select.value !== "All" && document.activeElement !== input) input.value = select.value;
+      onChange();
+    });
+    input.addEventListener("input", () => {
+      if (!input.value.trim()) select.value = "All";
+      onChange();
+    });
+  }
 }
 
 function getPropDisplayOdds(prop) {
@@ -2984,6 +3132,8 @@ function sortProps(props, sortValue) {
 function resetSelectToAll(selectId) {
   const select = document.getElementById(selectId);
   if (select) select.value = "All";
+  const input = document.getElementById(`${selectId}-search`);
+  if (input) input.value = "";
 }
 
 function resetSelectToValue(selectId, value) {
@@ -3083,7 +3233,7 @@ async function renderOddsPage(pageKey) {
         { label: "Tier", value: currentTier }
       ]);
 
-      renderLeaderboard(config.leaderboardId, filteredGames, currentTier, config.emptyLabel.toLowerCase());
+      const shownPlays = renderLeaderboard(config.leaderboardId, filteredGames, currentTier, config.emptyLabel.toLowerCase());
 
       setOddsFiltersDisabled(config, false);
 
@@ -3099,8 +3249,8 @@ async function renderOddsPage(pageKey) {
 
       const groups = splitBalanced(filteredGames, filteredGames.length);
       container.innerHTML = [
-        marketGroupHTML("Live", oddsBoardTable(groups.live, currentTier, config.emptyLabel.toLowerCase())),
-        marketGroupHTML("Upcoming", oddsBoardTable(groups.upcoming, currentTier, config.emptyLabel.toLowerCase()))
+        marketGroupHTML("Live", oddsBoardTable(groups.live, currentTier, config.emptyLabel.toLowerCase(), shownPlays)),
+        marketGroupHTML("Upcoming", oddsBoardTable(groups.upcoming, currentTier, config.emptyLabel.toLowerCase(), shownPlays))
       ].join("");
     };
 
@@ -3216,14 +3366,19 @@ async function renderPropsPage(pageKey) {
 
       const requestedPlayer = new URLSearchParams(window.location.search).get("player");
       const playerSelect = document.getElementById(config.playerFilterId);
-      if (requestedPlayer && playerSelect && (!playerSelect.value || playerSelect.value === "All")) {
+      const playerSearch = document.getElementById(`${config.playerFilterId}-search`);
+      if (requestedPlayer && playerSelect && (!playerSelect.value || playerSelect.value === "All") && !(playerSearch && playerSearch.value)) {
         playerSelect.value = requestedPlayer;
+        if (playerSearch) playerSearch.value = requestedPlayer;
       }
 
       const selectedPlayer = document.getElementById(config.playerFilterId)?.value || "All";
+      const typedPlayer = (document.getElementById(`${config.playerFilterId}-search`)?.value || "").trim().toLowerCase();
 
       if (selectedPlayer !== "All") {
         filteredProps = filteredProps.filter((prop) => getPropFullName(prop) === selectedPlayer);
+      } else if (typedPlayer) {
+        filteredProps = filteredProps.filter((prop) => getPropFullName(prop).toLowerCase().includes(typedPlayer));
       }
 
       filteredProps = sortProps(filteredProps, sortValue);
@@ -3238,16 +3393,26 @@ async function renderPropsPage(pageKey) {
         { label: "Tier", value: currentTier !== "Rookie" ? currentTier : "All" }
       ]);
 
-      renderPropsLeaderboard(
+      const shownPlays = renderPropsLeaderboard(
         config.leaderboardId,
         filteredProps,
         Math.min(currentRules.showLeaderboardCount || 5, 10)
-      );
+      ) || new Set();
 
+      const boardProps = filteredProps.filter((prop) => {
+        const key = sideKey([prop.gameId, prop.playerId || getPropFullName(prop), prop.propType, prop.lineValue, prop.bestSide, prop.vendor]);
+        return !shownPlays.has(key);
+      });
+      const playBoard = boardProps.filter((prop) => isPlayableSide(prop.bestSide));
+      const noPlayBoard = boardProps.filter((prop) => !isPlayableSide(prop.bestSide));
       const propLimit = currentRules.maxPropsToShow;
-      const groups = splitBalanced(filteredProps, propLimit);
-      const visibleCount = groups.live.length + groups.upcoming.length;
-      const hiddenPropsCount = Math.max(filteredProps.length - visibleCount, 0);
+      const groups = splitBalanced(playBoard, propLimit);
+      const boardRows = {
+        live: [...groups.live, ...noPlayBoard.filter((prop) => gameHasStarted(prop.scheduleStatus))],
+        upcoming: [...groups.upcoming, ...noPlayBoard.filter((prop) => !gameHasStarted(prop.scheduleStatus))]
+      };
+      const visibleCount = boardRows.live.length + boardRows.upcoming.length;
+      const hiddenPropsCount = Math.max(playBoard.length - (groups.live.length + groups.upcoming.length), 0);
 
 setPropsFiltersDisabled(config, !currentRules.showPlayerProps);
 
@@ -3256,22 +3421,27 @@ if (props.length === 0) {
   return;
 }
 
-if (visibleCount === 0) {
+if (filteredProps.length === 0) {
   container.innerHTML = `<p class="player-directory-message">No ${config.emptyLabel} props found for this filter. Try changing the game, prop type, player, sportsbook, or sort settings.</p>`;
   return;
 }
 
+if (visibleCount === 0) {
+  container.innerHTML = `<p class="player-directory-message">Every ranked Play for this filter is already in the table above.</p>`;
+  return;
+}
+
 container.innerHTML = `
-  ${marketGroupHTML("Live", propsBoardTable(groups.live))}
-  ${marketGroupHTML("Upcoming", propsBoardTable(groups.upcoming))}
+  ${marketGroupHTML("Live", propsBoardTable(boardRows.live))}
+  ${marketGroupHTML("Upcoming", propsBoardTable(boardRows.upcoming))}
   ${
     hiddenPropsCount > 0
       ? `
         <div class="locked-overlay">
           <h4>Unlock More Props</h4>
           <p>
-            You’re viewing ${visibleCount} of ${filteredProps.length} props for this tier.
-            Upgrade for deeper access.
+            You’re viewing ${groups.live.length + groups.upcoming.length} of ${playBoard.length} additional plays for this tier.
+            No Play rows stay on this board. Upgrade for deeper access.
           </p>
         </div>
       `
@@ -3653,8 +3823,25 @@ async function renderHomeSpotlights() {
       `;
     };
 
-    oddsContainer.innerHTML = oddsTable(featured.map(([league, label, game]) => oddsRow(league, label, game)).join(""));
-    propsContainer.innerHTML = propsTable(featured.map(([league, label, , prop]) => propRow(league, label, prop)).join(""));
+    const oddsNotes = [];
+    const oddsRows = [];
+    const propNotes = [];
+    const propRows = [];
+    featured.forEach(([league, label, game, prop]) => {
+      if (!currentRules.showTopBet || !game) {
+        const text = !currentRules.showTopBet
+          ? `${label}: Unlock top games with Hall-of-Famer or Legend.`
+          : `${label}: No top game right now.`;
+        oddsNotes.push(`<p class="home-featured-empty">${text}</p>`);
+      } else {
+        oddsRows.push(oddsRow(league, label, game));
+      }
+      if (!prop) propNotes.push(`<p class="home-featured-empty">${label}: No top prop right now.</p>`);
+      else propRows.push(propRow(league, label, prop));
+    });
+
+    oddsContainer.innerHTML = oddsNotes.join("") + (oddsRows.length ? oddsTable(oddsRows.join("")) : "");
+    propsContainer.innerHTML = propNotes.join("") + (propRows.length ? propsTable(propRows.join("")) : "");
     updateHomeLastUpdated();
   } catch (error) {
     console.error("Home spotlight render error:", error);
@@ -3815,11 +4002,11 @@ const allProps = [
         </tr>
       `;
     };
-    const propTable = (title, items, offset) => {
-      if (!items.length) return "";
-      return `
+    const propTable = (title, items, offset, startRank) => {
+      if (!items.length) return { html: "", next: startRank };
+      const html = `
         <div class="leaderboard-group">${title}</div>
-        <div class="odds-table-wrap pin-last-col">
+        <div class="odds-table-wrap pin-last-col pin-rank-only">
           <table class="odds-table">
             <thead>
               <tr>
@@ -3839,17 +4026,19 @@ const allProps = [
             <tbody>
               ${items.map((prop, index) => propRow(
                 prop,
-                index + 1,
+                startRank + index,
                 !hasFullPropsAccess && (offset + index) >= 3
               )).join("")}
             </tbody>
           </table>
         </div>
       `;
+      return { html, next: startRank + items.length };
     };
 
-    container.innerHTML = propTable("Live", propGroups.live, 0) +
-      propTable("Upcoming", propGroups.upcoming, propGroups.live.length) +
+    const liveTable = propTable("Live", propGroups.live, 0, 1);
+    const upcomingTable = propTable("Upcoming", propGroups.upcoming, propGroups.live.length, liveTable.next);
+    container.innerHTML = liveTable.html + upcomingTable.html +
       (hasFullPropsAccess
         ? ""
         : `
@@ -4563,19 +4752,67 @@ function profileSummaryTable(rows) {
 function bindProfileGuide(root) {
   if (!root) return;
   root.querySelectorAll(".hover-guide-term").forEach((term) => {
-    term.addEventListener("click", (event) => {
+    if (term.dataset.bound === "1") return;
+    term.dataset.bound = "1";
+    term.setAttribute("role", "button");
+    term.setAttribute("tabindex", "0");
+    const toggle = (event) => {
       event.preventDefault();
+      event.stopPropagation();
       const item = term.closest(".hover-guide-item");
       if (!item) return;
       const open = item.classList.contains("tooltip-open");
-      root.querySelectorAll(".hover-guide-item.tooltip-open").forEach((el) => el.classList.remove("tooltip-open"));
+      document.querySelectorAll(".hover-guide-item.tooltip-open").forEach((el) => el.classList.remove("tooltip-open"));
       if (!open) item.classList.add("tooltip-open");
+    };
+    term.addEventListener("click", toggle);
+    term.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") toggle(event);
     });
   });
 }
 
 function guideItem(term, body) {
   return `<div class="hover-guide-item"><span class="hover-guide-term">${term}</span><div class="hover-guide-tooltip"><strong>${term}</strong><br>${body}</div></div>`;
+}
+
+const SCORE_GUIDE_TERMS = [
+  ["Sportacular Score", "The question it answers: Which Play should rank first on the board? This is the sort. The Score column is 0 to 100, such as 82.4, or —."],
+  ["Sportacular Edge", "The question it answers: How good is the price, blending price edge and EV? This is not the win chance. The Edge column on Live and Upcoming can say a number such as 66.5, or —."],
+  ["Model Confidence", "The question it answers: How much support is behind that output? On a prop it uses the probability and the price edge. On a game it uses how many games are logged. The Model Confidence column can say a number such as 64.4, or —."],
+  ["Trend Score", "The question it answers: Is the last 5 above or below the season average? This one can be negative. +16.7 means 16.7% above the season rate. Player props show it on Live and Upcoming. A game-odds row does not carry a Trend Score."],
+  ["Trend Confidence", "The question it answers: Which trend rows deserve the top 25? Used only to rank trends. It is not Model Confidence. It is not a column on Game Odds or Player Props."],
+  ["Overall Rating", "The question it answers: Where does the team sit in the league? 15% offense, 10% defense or pitching, 75% record. This is not a bet score. It lives on the team profile and the team directory, not on an odds or props row."],
+  ["Confidence Tier", "A word, not an extra score. Confidence Tier is the Sportacular Score turned into Elite, Strong, Solid, or Lean. The Live and Upcoming board shows that word. Rating Tier is the team’s Overall Rating turned into Elite, Strong, Average, Below Average, or Weak."],
+  ["No Play", "No Play stays on Live and Upcoming for Veteran and above, and on every props board. You can still read the price, edge, and confidence, add it to a parlay, or pass. The top table stays ranked Plays only, so the two sections are not the same list. Rookie game odds stay Plays only."]
+];
+
+function installScoreGuides() {
+  document.querySelectorAll(".guide-panel-text").forEach((node) => {
+    if (/hover over any term/i.test(node.textContent)) {
+      node.textContent = "Tap a term to read the definition. On a computer, hover works too.";
+    }
+  });
+  document.querySelectorAll(".guide-panel-links").forEach((links) => {
+    const title = links.closest(".guide-panel")?.querySelector(".guide-panel-title")?.textContent || "";
+    if (!/Game Odds|Player Props|Read Props|Read Game/i.test(title) && !links.closest(".league-hero, .controls-right")) return;
+    const panelTitle = title.toLowerCase();
+    const isOddsOrProps = panelTitle.includes("odds") || panelTitle.includes("prop");
+    if (!isOddsOrProps) return;
+    links.querySelectorAll(".hover-guide-term").forEach((term) => {
+      term.dataset.bound = "1";
+    });
+    SCORE_GUIDE_TERMS.forEach(([term, body]) => {
+      const existing = [...links.querySelectorAll(".hover-guide-term")].find((node) => node.textContent.trim() === term);
+      if (existing) {
+        const tip = existing.parentElement?.querySelector(".hover-guide-tooltip");
+        if (tip) tip.innerHTML = `<strong>${term}</strong><br>${body}`;
+        return;
+      }
+      links.insertAdjacentHTML("beforeend", guideItem(term, body));
+    });
+    bindProfileGuide(links);
+  });
 }
 
 function renderTeamProfileGuide(league) {
@@ -4591,12 +4828,12 @@ function renderTeamProfileGuide(league) {
   slot.dataset.ready = "1";
   slot.innerHTML = `<div class="guide-panel profile-guide">
     <h3 class="guide-panel-title">How to Read This Team Profile</h3>
-    <p class="guide-panel-text">Hover over any term below for a quick explanation in plain English.</p>
+    <p class="guide-panel-text">Tap a term to read the definition. On a computer, hover works too.</p>
     <div class="guide-panel-links">
       ${guideItem("Team", "The table on the left side of the team card. League can say NBA, NHL, MLB, or NFL. Odds and Props open that team's board. The game row says Tonight or Next game. The cell says at or vs the opponent, then the status, such as Scheduled. That row is hidden when the team has no open game.")}
       ${guideItem("League Rank", "The League Rank row in the ratings table. The page can say a place such as #4, or --.")}
       ${guideItem("Rank Score", "The Rank Score row. A 0 to 100 number for where the team sits in the league, or --.")}
-      ${guideItem("Ratings", `The Ratings table on the right side of the team card. Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
+      ${guideItem("Ratings", `The question it answers for Overall Rating: where does the team sit in the league? Overall Rating is 15% offense, 10% ${ratingName.toLowerCase()}, and 75% record. It is not a bet score and it is not the Sportacular Score. Offense stays ahead of ${ratingName.toLowerCase()} by 3 to 2. A missing rating says --.`)}
       ${guideItem("Recent Performance", `The table of the last 10 games. The columns are Date, Opponent, Result, ${league === "nfl" ? "PF, PA, Pass Yds, Rush Yds, TO, and Sacks" : league === "nba" ? "PF, PA, REB, AST, 3PM, and TO" : league === "nhl" ? "GF, GA, SOG, AST, PTS, and SV" : "R, RA, Hits, HR, TB, and SO"}. ${league === "nhl" ? "Result can say W, L, OTW, SOW, OTL, or SOL, plus the score, such as W 3-1." : "Result can say W, L, or T, plus the score, such as W 24-17."} A missing number says 0. A missing date or opponent says -. If there are no games, the page says: No recent games found. If the log cannot load, the page says: Unable to load recent games right now.`)}
       ${guideItem("Record", record)}
       ${guideItem("Slate Game Odds", "The table under the team name. It lists the markets Sportacular would play for this team's open game. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If odds are posted but nothing qualifies, the page says: Odds are posted, but none of them are a Sportacular play.")}
@@ -4604,7 +4841,11 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Side", "The Side column in Slate Game Odds. A total can say Over or Under. A spread or moneyline says the team name.")}
       ${guideItem("Line", "The Line column in Slate Game Odds. The page can say a number such as 224.5 or -3.5. A moneyline says —. A missing line says N/A.")}
       ${guideItem("Odds", "The Odds column in Slate Game Odds. The American price for that side. The page can say a price such as -110 or +150, or N/A.")}
-      ${guideItem("Score", "The Score column in Slate Game Odds. The 0 to 100 Sportacular Score for that market. The page can say a number such as 82.4, or —.")}
+      ${guideItem("Score", "The question it answers: which Play should rank first? The Score column in Slate Game Odds is the 0 to 100 Sportacular Score for that market. The page can say a number such as 82.4, or —.")}
+      ${guideItem("Sportacular Edge", "The question it answers: how good is the price, blending price edge and EV? This is not the win chance. On the odds and props boards it is the Edge column.")}
+      ${guideItem("Model Confidence", "The question it answers: how much support is behind that output? On a prop it uses the probability and the price edge. On a game it uses how many games are logged. It is not Trend Confidence.")}
+      ${guideItem("Trend Score", "The question it answers: is the last 5 above or below the season average? This one can be negative. +16.7 means 16.7% above the season rate. The Trend Score column in Current Team Trends can say +12.4 or -8.1.")}
+      ${guideItem("Trend Confidence", "The question it answers: which trend rows deserve the top of the trend board? The Confidence column in Current Team Trends is that rank support, from 0 to 100. It is not Model Confidence and it does not say Elite or Lean.")}
       ${guideItem("Book", "The Book column in Slate Game Odds and All Player Props. The page can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet.")}
       ${guideItem("Add", "The Add button on a Slate Game Odds row and an All Player Props row. It opens the parlay page with that side ready to add. The cell is blank once the game has started. Add stays pinned on the right while the other columns scroll.")}
       ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is the Model Edge percent, such as 10.0%, or —. Book can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
@@ -4613,9 +4854,8 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Season Snapshot", "The season table under the ratings. Team is what the team produced. Opponents is what the other team did in those same games. Use the View menu for Season totals or Per game. Open either section to see its table. A missing number says --.")}
       ${guideItem("Strength", "The Strength column in Current Team Trends. The page can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown.")}
       ${guideItem("Direction", "The Direction column in Current Team Trends. The page can say Up, Down, or Flat.")}
-      ${guideItem("Trend Score", "The Trend Score column in Current Team Trends. The page can say a plus number such as +12.4 or a minus number such as -8.1.")}
       ${guideItem("Above Season", "The Above Season column in Current Team Trends. The page can say a plus percent such as +18.2% or a minus percent such as -6.4%.")}
-      ${guideItem("Confidence", "The Confidence column in Current Team Trends. A number from 0 to 100. It does not say Elite or Lean.")}
+      ${guideItem("Confidence", "Trend Confidence. The question it answers: which trend rows deserve the top 25? Used only to rank trends. It is not Model Confidence. The page shows a number from 0 to 100, not Elite or Lean.")}
       ${guideItem("Risk", "The Risk column in Current Team Trends. The page can say Low, Medium, or High.")}
       ${guideItem("Window", "The Last 3, Last 5, Last 10, and Season columns. Each cell shows the average and the hit rate together, such as 24.60 · 70%. Season shows the average only. A missing cell says —.")}
       ${guideItem("Hit Rate", "The hit rate inside a window cell. The page can say a percent such as 70%, or —.")}
@@ -4857,10 +5097,15 @@ async function renderNBATrends() {
 
       const selectedPlayer =
         document.getElementById("nba-trends-player-filter")?.value || "All";
+      const typedPlayer = (document.getElementById("nba-trends-player-filter-search")?.value || "").trim().toLowerCase();
 
       if (selectedPlayer !== "All") {
         filteredRows = filteredRows.filter(
           (row) => (row["Player Name"] || "").trim() === selectedPlayer
+        );
+      } else if (typedPlayer) {
+        filteredRows = filteredRows.filter(
+          (row) => String(row["Player Name"] || "").toLowerCase().includes(typedPlayer)
         );
       }
 
@@ -5098,6 +5343,7 @@ async function renderNHLTrends() {
 
   try {
     const rows = await fetchLeagueTrends(NHL_TRENDS_CSV_URL);
+    const roster = await rosterPositionMap("nhl");
     updateLastUpdated("nhl-trends-last-updated");
 
     const renderPage = () => {
@@ -5139,16 +5385,23 @@ async function renderNHLTrends() {
       let filteredRows = rows
         .filter((row) => row["Player Name"])
         .filter((row) => row["Stat Type"] === selectedStat)
+        .filter((row) => selectedStat !== "Power Play Points")
+        .filter((row) => trendRowAllowed("nhl", selectedStat, trendPlayerPosition(roster, row)))
         .filter((row) => !Number.isNaN(Number(row["Last 5 Avg"])));
 
       populateTrendsPlayerFilter("nhl-trends-player-filter", filteredRows, renderPage);
 
       const selectedPlayer =
         document.getElementById("nhl-trends-player-filter")?.value || "All";
+      const typedPlayer = (document.getElementById("nhl-trends-player-filter-search")?.value || "").trim().toLowerCase();
 
       if (selectedPlayer !== "All") {
         filteredRows = filteredRows.filter(
           (row) => (row["Player Name"] || "").trim() === selectedPlayer
+        );
+      } else if (typedPlayer) {
+        filteredRows = filteredRows.filter(
+          (row) => String(row["Player Name"] || "").toLowerCase().includes(typedPlayer)
         );
       }
 
@@ -5351,6 +5604,103 @@ async function fetchLeagueTrends(csvUrl) {
   return rows;
 }
 
+const ROSTER_POSITIONS = {};
+
+function rosterName(row) {
+  return String(
+    row["Full Name"] ||
+    row["Player Name"] ||
+    `${row["First Name"] || ""} ${row["Last Name"] || ""}`
+  ).trim().toLowerCase();
+}
+
+async function rosterPositionMap(league) {
+  if (ROSTER_POSITIONS[league]) return ROSTER_POSITIONS[league];
+  const urls = {
+    nhl: NHL_PLAYERS_CSV_URL,
+    mlb: MLB_ROSTERS_CSV_URL,
+    nfl: NFL_ROSTERS_CSV_URL
+  };
+  const map = new Map();
+  try {
+    const rows = await fetchLeagueTrends(urls[league]);
+    rows.forEach((row) => {
+      const name = rosterName(row);
+      const position = String(row.Position || row["Position Code"] || "").trim().toUpperCase();
+      if (name && position) map.set(name, position);
+    });
+  } catch (error) {
+    console.error(`${league} roster position lookup failed:`, error);
+  }
+  ROSTER_POSITIONS[league] = map;
+  return map;
+}
+
+function trendPlayerPosition(map, row) {
+  return map.get(String(row["Player Name"] || "").trim().toLowerCase()) || "";
+}
+
+function isGoaliePosition(position) {
+  const value = String(position || "").toUpperCase();
+  return value === "G" || value === "GOALIE" || value === "GOALTENDER";
+}
+
+function isPitcherPosition(position) {
+  const value = String(position || "").toUpperCase();
+  return ["P", "SP", "RP", "CP", "LHP", "RHP", "LHRP", "RHRP"].includes(value) || value.includes("PITCH");
+}
+
+const MLB_PITCHING_TRENDS = new Set([
+  "Pitcher Strikeouts",
+  "Pitcher Outs",
+  "Pitcher Earned Runs",
+  "Pitcher Hits Allowed",
+  "Pitcher Walks"
+]);
+
+const NFL_PASSING_TRENDS = new Set([
+  "Passing Yards",
+  "Passing TDs",
+  "Interceptions",
+  "Completions",
+  "Pass Attempts"
+]);
+
+const NFL_RUSHING_TRENDS = new Set([
+  "Rushing Yards",
+  "Rushing Attempts",
+  "Rushing TDs"
+]);
+
+const NFL_RECEIVING_TRENDS = new Set([
+  "Receptions",
+  "Receiving Yards",
+  "Receiving TDs"
+]);
+
+function nflTrendPositionAllowed(stat, position) {
+  const pos = String(position || "").toUpperCase();
+  const qb = pos === "QB";
+  const rb = pos === "RB" || pos === "FB";
+  const receiver = pos === "WR" || pos === "TE";
+  if (NFL_PASSING_TRENDS.has(stat)) return qb;
+  if (NFL_RUSHING_TRENDS.has(stat)) return qb || rb;
+  if (NFL_RECEIVING_TRENDS.has(stat)) return rb || receiver;
+  return true;
+}
+
+function trendRowAllowed(league, stat, position) {
+  if (!position) return true;
+  if (league === "nhl" && stat === "Saves") return isGoaliePosition(position);
+  if (league === "mlb") {
+    const pitcher = isPitcherPosition(position);
+    if (MLB_PITCHING_TRENDS.has(stat)) return pitcher;
+    return !pitcher;
+  }
+  if (league === "nfl") return nflTrendPositionAllowed(stat, position);
+  return true;
+}
+
 function formatTrendLabel(statKey) {
   return statKey || "Trend";
 }
@@ -5367,16 +5717,29 @@ function populateTrendsPlayerFilter(selectId, rows, onChange) {
   const select = document.getElementById(selectId);
   if (!select) return;
 
+  const input = ensurePlayerCombo(select);
+  const query = (input?.value || "").trim().toLowerCase();
   const currentValue = select.value || "All";
 
-  const players = [...new Set(
+  let players = [...new Set(
     rows
       .map((row) => (row["Player Name"] || "").trim())
       .filter(Boolean)
   )].sort((a, b) => a.localeCompare(b));
+  if (query) players = players.filter((name) => name.toLowerCase().includes(query));
 
-  populateSelectOptions(selectId, players, "All Players", currentValue);
-  select.onchange = () => onChange();
+  populateSelectOptions(selectId, players, query ? "Matching players" : "All Players", currentValue);
+  if (!select.dataset.comboBound) {
+    select.dataset.comboBound = "1";
+    select.addEventListener("change", () => {
+      if (input && select.value !== "All" && document.activeElement !== input) input.value = select.value;
+      onChange();
+    });
+    input.addEventListener("input", () => {
+      if (!input.value.trim()) select.value = "All";
+      onChange();
+    });
+  }
 }
 
 function setTrendsFiltersDisabled(filterIds, isDisabled) {
@@ -5684,6 +6047,7 @@ async function renderMLBTrends() {
 
   try {
     const rows = await fetchLeagueTrends(MLB_TRENDS_CSV_URL);
+    const roster = await rosterPositionMap("mlb");
     updateLastUpdated("mlb-trends-last-updated");
 
     const renderPage = () => {
@@ -5725,16 +6089,22 @@ async function renderMLBTrends() {
       let filteredRows = rows
         .filter((row) => row["Player Name"])
         .filter((row) => row["Stat Type"] === selectedStat)
+        .filter((row) => trendRowAllowed("mlb", selectedStat, trendPlayerPosition(roster, row)))
         .filter((row) => !Number.isNaN(Number(row["Last 5 Avg"])));
 
       populateTrendsPlayerFilter("mlb-trends-player-filter", filteredRows, renderPage);
 
       const selectedPlayer =
         document.getElementById("mlb-trends-player-filter")?.value || "All";
+      const typedPlayer = (document.getElementById("mlb-trends-player-filter-search")?.value || "").trim().toLowerCase();
 
       if (selectedPlayer !== "All") {
         filteredRows = filteredRows.filter(
           (row) => (row["Player Name"] || "").trim() === selectedPlayer
+        );
+      } else if (typedPlayer) {
+        filteredRows = filteredRows.filter(
+          (row) => String(row["Player Name"] || "").toLowerCase().includes(typedPlayer)
         );
       }
 
@@ -5844,6 +6214,7 @@ async function renderNFLTrends() {
   try {
     const rows =
       await fetchLeagueTrends(NFL_TRENDS_CSV_URL);
+    const roster = await rosterPositionMap("nfl");
 
     updateLastUpdated(
       "nfl-trends-last-updated"
@@ -5907,6 +6278,7 @@ async function renderNFLTrends() {
           (row) =>
             row["Stat Type"] === selectedStat
         )
+        .filter((row) => trendRowAllowed("nfl", selectedStat, trendPlayerPosition(roster, row)))
         .filter(
           (row) =>
             !Number.isNaN(
@@ -5924,6 +6296,7 @@ async function renderNFLTrends() {
         document.getElementById(
           "nfl-trends-player-filter"
         )?.value || "All";
+      const typedPlayer = (document.getElementById("nfl-trends-player-filter-search")?.value || "").trim().toLowerCase();
 
       if (selectedPlayer !== "All") {
         filteredRows =
@@ -5933,6 +6306,10 @@ async function renderNFLTrends() {
                 row["Player Name"] || ""
               ).trim() === selectedPlayer
           );
+      } else if (typedPlayer) {
+        filteredRows = filteredRows.filter(
+          (row) => String(row["Player Name"] || "").toLowerCase().includes(typedPlayer)
+        );
       }
 
       filteredRows.sort((a, b) => {
@@ -6917,7 +7294,9 @@ async function slateOddsMarkup(league, teamName, subject) {
 
 async function renderTeamSlateOdds(league, teamName) {
   const header = document.getElementById("team-header");
-  if (!header || document.getElementById("team-slate-odds")) return;
+  const guide = document.getElementById("team-profile-guide")?.closest("section");
+  const anchor = guide || header;
+  if (!anchor || document.getElementById("team-slate-odds")) return;
   const section = document.createElement("section");
   section.id = "team-slate-odds";
   section.className = "team-section";
@@ -6927,7 +7306,7 @@ async function renderTeamSlateOdds(league, teamName) {
       <div id="team-slate-odds-content"><p class="player-directory-message">Loading slate odds.</p></div>
     </div>
   `;
-  header.insertAdjacentElement("afterend", section);
+  anchor.insertAdjacentElement("afterend", section);
   const content = document.getElementById("team-slate-odds-content");
   try {
     content.innerHTML = await slateOddsMarkup(league, teamName, "team");
@@ -6968,7 +7347,7 @@ function profileEdgePercent(value) {
 }
 
 async function renderTeamSlateProps(league, teamName) {
-  const anchor = document.getElementById("team-slate-odds") || document.getElementById("team-header");
+  const anchor = document.getElementById("team-slate-odds") || document.getElementById("team-profile-guide")?.closest("section") || document.getElementById("team-header");
   if (!anchor || document.getElementById("team-slate-props")) return;
   const section = document.createElement("section");
   section.id = "team-slate-props";
@@ -8736,15 +9115,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function pinTable(table) {
     if (table.classList.contains("odds-summary-table")) return;
+    const rankOnly = Boolean(table.closest(".pin-rank-only"));
     const headers = [...table.querySelectorAll(":scope > thead > tr:first-child > th")];
     if (!headers.length) return;
     const first = headers[0].textContent.replace(/\s+/g, " ").trim().toLowerCase();
     const rankFirst = headers.length > 1 && (headers[0].classList.contains("rank-col") || rankHeaders.has(first));
-    const labelIndex = rankFirst ? 1 : 0;
+    const labelIndex = rankOnly ? -1 : (rankFirst ? 1 : 0);
     const mark = (cells) => {
       cells.forEach((cell, index) => {
         if (rankFirst && index === 0 && !cell.classList.contains("rank-col")) cell.classList.add("rank-col");
-        if (index === labelIndex && !cell.classList.contains("pin-label")) cell.classList.add("pin-label");
+        if (rankOnly) cell.classList.remove("pin-label");
+        else if (index === labelIndex && !cell.classList.contains("pin-label")) cell.classList.add("pin-label");
       });
     };
     mark(headers);
@@ -8765,6 +9146,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("DOMContentLoaded", schedule);
+  document.addEventListener("DOMContentLoaded", installScoreGuides);
   window.addEventListener("resize", schedule);
   window.addEventListener("load", schedule);
   document.addEventListener("click", schedule);

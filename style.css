@@ -1663,10 +1663,14 @@ input.sportsbook-select {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 24px;
+  align-items: stretch;
 }
 
 .pricing-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   background: #131d31;
   border: 1px solid #25324a;
   border-radius: 18px;
@@ -1720,15 +1724,17 @@ input.sportsbook-select {
   margin: 0;
   padding-left: 18px;
   color: #dbe7ff;
+  flex: 1 1 auto;
 }
 
 .pricing-list li {
   margin-bottom: 10px;
 }
 
-.pricing-btn {
+.pricing-btn,
+.pricing-card > .btn {
   width: 100%;
-  margin-top: 20px;
+  margin-top: auto;
 }
 
 .hidden {
@@ -3634,7 +3640,8 @@ transition:.2s;
     min-height: 44px;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    text-align: left;
   }
 }
 
@@ -3728,4 +3735,129 @@ transition:.2s;
 .league-hero h1,
 .league-hero .league-description {
   text-align: center;
+}
+
+.board-note,
+.home-featured-empty {
+  color: #dbe7ff;
+  line-height: 1.45;
+  white-space: normal;
+  margin: 0 0 12px;
+}
+
+.player-combo-input {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+}
+
+@media (max-width: 768px) {
+  .container {
+    width: 100%;
+  }
+
+  .site-header .container,
+  .site-footer .container,
+  .league-hero .container,
+  .section-header,
+  .guide-panel,
+  .filter-summary-box,
+  .home-accordion,
+  .nav {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .player-hero-card,
+  .mlb-team-hero,
+  .featured-prop-card,
+  .bet-card,
+  .leaderboard-box,
+  .pricing-card,
+  .market-box,
+  .props-locked-box,
+  .info-card,
+  .empty-state,
+  .upgrade-cta-box,
+  .home-featured,
+  .trends-promo-box {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    border-radius: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .player-hero-card,
+  .mlb-team-hero,
+  .featured-prop-card,
+  .bet-card,
+  .leaderboard-box {
+    --card-pad: 16px;
+    padding: 16px var(--card-pad);
+  }
+
+  .player-hero-card > *,
+  .mlb-team-left,
+  .mlb-team-right,
+  .player-info,
+  .team-header-text,
+  .team-identity {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .player-hero-card .odds-table-wrap,
+  .mlb-team-hero .odds-table-wrap,
+  .featured-prop-card .odds-table-wrap,
+  .bet-card .odds-table-wrap,
+  .leaderboard-box .odds-table-wrap,
+  .market-box .odds-table-wrap {
+    width: calc(100% + (var(--card-pad, 0px) * 2));
+    max-width: calc(100% + (var(--card-pad, 0px) * 2));
+    margin-left: calc(var(--card-pad, 0px) * -1);
+    margin-right: calc(var(--card-pad, 0px) * -1);
+  }
+
+  .odds-summary-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .odds-summary-table th,
+  .odds-summary-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .team-directory .odds-table th:nth-child(2),
+  .team-directory .odds-table td:nth-child(2),
+  .team-directory .odds-table td:nth-child(2) a {
+    text-align: left;
+    justify-content: flex-start;
+  }
+
+  .pin-rank-only .odds-table th.pin-label,
+  .pin-rank-only .odds-table td.pin-label {
+    position: static;
+    left: auto;
+    max-width: none;
+    box-shadow: none;
+  }
+
+  .guide-panel .hover-guide-item.tooltip-open .hover-guide-tooltip {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    top: auto;
+    width: auto;
+    max-height: 46vh;
+    overflow: auto;
+    z-index: 80;
+  }
 }

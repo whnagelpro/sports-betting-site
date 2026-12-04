@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://sportacularanalytics.com/parlay.html" />
   <meta property="og:image" content="https://sportacularanalytics.com/social-share.png" />
   <link rel="icon" href="/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=20261202b" />
+  <link rel="stylesheet" href="style.css?v=20261204a" />
   <script async src="https://plausible.io/js/pa-9G8t0yoXeeqqvOLtN6bvo.js"></script>
   <script>
     window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
@@ -286,7 +286,7 @@
     </div>
   </footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=20261202b"></script>
+  <script src="script.js?v=20261204a"></script>
   <script src="parlay.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
@@ -327,11 +327,18 @@
         item.classList.toggle("tooltip-open");
       });
     });
-    document.addEventListener("click", () => {
-      document.querySelectorAll(".guide-panel .hover-guide-item.tooltip-open").forEach((item) => {
-        item.classList.remove("tooltip-open");
+    document.addEventListener("click", (event) => {
+        if (event.target.closest(".hover-guide-item")) return;
+        document
+          .querySelectorAll(
+            ".guide-panel .hover-guide-item.tooltip-open"
+          )
+          .forEach((item) => {
+            item.classList.remove(
+              "tooltip-open"
+            );
+          });
       });
-    });
   });
 </script>
 </body>

@@ -24,7 +24,7 @@
   <meta name="twitter:image:alt" content="Sportacular Analytics sports analytics platform" />
   <link rel="icon" href="/favicon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=20261202b" />
+  <link rel="stylesheet" href="style.css?v=20261204a" />
   <!-- Privacy-friendly analytics by Plausible -->
   <script async src="https://plausible.io/js/pa-9G8t0yoXeeqqvOLtN6bvo.js"></script>
   <script>
@@ -156,7 +156,6 @@
             <option value="Points">Points</option>
             <option value="Assists">Assists</option>
             <option value="Goals">Goals</option>
-            <option value="Power Play Points">Power Play Points</option>
             <option value="Saves">Saves</option>
             <option value="Blocked Shots">Blocked Shots</option>
             <option value="Hits">Hits</option>
@@ -249,7 +248,7 @@
             <span class="hover-guide-term">Trend Category</span>
             <div class="hover-guide-tooltip">
               <strong>Trend Category</strong><br>
-              The stat in the Trend column and the category filter. The page can say Shots On Goal, Points, Assists, Goals, Power Play Points, Saves, Blocked Shots, or Hits.
+              The stat in the Trend column and the category filter. The page can say Shots On Goal, Points, Assists, Goals, Saves, Blocked Shots, or Hits. Saves lists goalies only. Power Play Points is not a category.
             </div>
           </div>
           <div class="hover-guide-item">
@@ -320,7 +319,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=20261202b"></script>
+  <script src="script.js?v=20261204a"></script>
   <script>
     initNHLTrendsPage();
   </script>
@@ -372,11 +371,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  document.addEventListener("click", () => {
-    document.querySelectorAll(".guide-panel .hover-guide-item.tooltip-open").forEach((item) => {
-      item.classList.remove("tooltip-open");
-    });
-  });
+  document.addEventListener("click", (event) => {
+        if (event.target.closest(".hover-guide-item")) return;
+        document
+          .querySelectorAll(
+            ".guide-panel .hover-guide-item.tooltip-open"
+          )
+          .forEach((item) => {
+            item.classList.remove(
+              "tooltip-open"
+            );
+          });
+      });
 });
 </script>
 </body>

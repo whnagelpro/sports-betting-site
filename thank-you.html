@@ -9,10 +9,10 @@
   <meta name="robots" content="noindex, follow">
   <link rel="icon" href="/favicon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=20261202b" />
+  <link rel="stylesheet" href="style.css?v=20261204a" />
   <!-- Privacy-friendly analytics by Plausible -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261202b"></script>
+<script src="script.js?v=20261204a"></script>
 <script async src="https://plausible.io/js/pa-9G8t0yoXeeqqvOLtN6bvo.js"></script>
   <script>
     window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
@@ -144,10 +144,14 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      const savedPlan = localStorage.getItem("selectedPlan");
+      const contactSubmissionPending = sessionStorage.getItem("contactSubmissionPending") === "true";
+      const message = document.querySelector(".league-description");
+      if (savedPlan && message && !contactSubmissionPending) {
+        const safePlan = String(savedPlan).replace(/[&<>"]/g, (char) => ({ "&": "&", "<": "<", ">": ">", "\"": """ }[char]));
+        message.innerHTML = `Your payment for <strong>${safePlan}</strong> was successful. Your access may take a moment to appear on your account.`;
+      }
       localStorage.removeItem("selectedPlan");
-
-      const contactSubmissionPending =
-        sessionStorage.getItem("contactSubmissionPending") === "true";
 
       if (contactSubmissionPending) {
         sessionStorage.removeItem("contactSubmissionPending");
