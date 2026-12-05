@@ -4940,7 +4940,7 @@ function renderTeamProfileGuide(league) {
       ${guideItem("Trend Confidence", "The question it answers: which trend rows deserve the top of the trend board? The Confidence column in Current Team Trends is that rank support, from 0 to 100. It is not Model Confidence and it does not say Elite or Lean.")}
       ${guideItem("Book", "The Book column in Slate Game Odds and All Player Props. The page can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet.")}
       ${guideItem("Add", "The Add button on a Slate Game Odds row and an All Player Props row. It opens the parlay page with that side ready to add. The cell is blank once the game has started. Add stays pinned on the right while the other columns scroll.")}
-      ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is the Model Edge percent, such as 10.0%, or —. Book can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
+      ${guideItem("All Player Props", "The table under Slate Game Odds. It lists every Over or Under prop for this team's open game. Player is the player's name. Prop is the market, such as Points or Passing Yards. Side can say Over or Under. Line can say a number such as 24.5, or N/A. Odds can say -115 or +150, or N/A. Score can say a number such as 82.40, or —. EV is a signed decimal such as +0.10 or -0.08, or —. Book can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet. Add opens the parlay page when the game has not started, and is blank once it has. Add stays pinned on the right while the other columns scroll. If the team has no open game, the page says: This team does not have an open game on the current slate. If nothing qualifies, the page says: Props are posted, but none of them are an Over or Under play.")}
       ${guideItem("Rating Tier", "The Rating Tier row. The page can say Elite, Strong, Average, Below Average, Weak, or --.")}
       ${guideItem("Rating Notes", `The Rating Notes row. The page can say ${notes}`)}
       ${guideItem("Season Snapshot", "The season table under the ratings. Team is what the team produced. Opponents is what the other team did in those same games. Use the View menu for Season totals or Per game. Open either section to see its table. A missing number says --.")}
@@ -7453,11 +7453,11 @@ async function renderPlayerSlateOdds(league, teamName) {
 }
 
 function profileEdgePercent(value) {
-  const number = Number(value);
+  let number = Number(value);
   if (!Number.isFinite(number)) return "—";
-  if (Math.abs(number) <= 1) return `${(number * 100).toFixed(1)}%`;
-  if (Math.abs(number) <= 100) return `${number.toFixed(1)}%`;
-  return "—";
+  if (Math.abs(number) > 1 && Math.abs(number) <= 100) number = number / 100;
+  if (Math.abs(number) > 100) return "—";
+  return number > 0 ? `+${number.toFixed(2)}` : number.toFixed(2);
 }
 
 async function renderTeamSlateProps(league, teamName) {

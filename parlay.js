@@ -378,7 +378,8 @@ function formatPercent(value) {
 }
 
 function formatSigned(value) {
-  return Number.isFinite(value) ? value.toFixed(3) : "—";
+  if (!Number.isFinite(value)) return "—";
+  return value > 0 ? `+${value.toFixed(2)}` : value.toFixed(2);
 }
 
 function parlayText(value) {

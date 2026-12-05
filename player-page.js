@@ -72,7 +72,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Rating", "The Rating column on the featured play. Up to five stars. The page can say a mix of ★, ½, and ☆, or ☆☆☆☆☆ when a rating is not available.")}
             ${guideItem("Confidence", "The Confidence column on the featured play. The page can say Early when fewer than 3 games are available, or Elite, Strong, Solid, or Lean.")}
             ${guideItem("Recommendation", "The Side column on the featured play. The page can say Over, Under, No Play, or -.")}
-            ${guideItem("Model Edge", "The EV column on the featured play and in All Player Props. The page can say a percent such as 10.0%, or -.")}
+            ${guideItem("Model Edge", "The EV column on the featured play and in All Player Props. The page can say a signed decimal such as +0.10 or -0.08, or -.")}
             ${guideItem("Best Prop", "The Best Prop row. The name of the prop Sportacular ranks first for this player, or -.")}
             ${guideItem("Suggested Play", "The Suggested Play row. The page can say Over or Under plus the line, such as Over 24.5, or -.")}
             ${guideItem("Sportsbook", "The Book column on the featured play and in All Player Props. The page can say Bally Bet, BetMGM, BetParx, BetRivers, Betway, Caesars, DraftKings, Fanatics, FanDuel, Kalshi, Polymarket, or Rebet.")}
@@ -89,7 +89,7 @@ function renderPlayerProfileGuide() {
             ${guideItem("Trend Score", "The question it answers: is the last 5 above or below the season average? This one can be negative. +16.7 means 16.7% above the season rate. The Trend Score column in Current Player Trends can say +12.4 or -8.1.")}
             ${guideItem("Trend Confidence", "The question it answers: which trend rows deserve the top of the trend list? Used only to rank trends. It is not Model Confidence and it is not the Confidence word on the featured play.")}
             ${guideItem("Overall Rating", "The question it answers: where does the team sit in the league? 15% offense, 10% defense or pitching, 75% record. This is not a bet score and it is not the star rating on the featured play. Open the team profile for the number.")}
-            ${guideItem("EV", "The EV column on the featured play and in All Player Props. The Model Edge percent. The page can say a percent such as 10.0%, or -.")}
+            ${guideItem("EV", "The EV column on the featured play and in All Player Props. A signed decimal such as +0.10 or -0.08, or -.")}
             ${guideItem("Model Probability", "The Model Probability column on the featured play. The page can say a percent such as 58.0%, or -.")}
             ${guideItem("Hit Rate", "The Hit Rate column on the featured play. The page can say a percent such as 70%, or -.")}
             ${guideItem("Analytics Insights", "The table under the player card. Insight is the title. Note is the written sentence. Trend Score can say a number such as 12.4, 12.4 (Early) when fewer than 3 games are available, or -. Strength and Risk say Early in that case. Otherwise Strength can say Elite Trend, Strong Trend, Moderate Trend, Weak Trend, Cold Trend, or Unknown, and Risk can say Low, Medium, High, or Very High. A missing value says -.")}
@@ -2789,27 +2789,23 @@ function formatEdgePercent(value) {
         return "-";
     }
 
-    const number = Number(value);
+    let number = Number(value);
 
     if (!Number.isFinite(number)) {
         return "-";
     }
 
-    // Sportacular Edge is stored as a probability-point decimal.
-    // Example:
-    // 0.0997 -> 10.0%
-    //
-    // Preserve compatibility with older values that may already
-    // be stored on a percentage scale.
-    if (Math.abs(number) <= 1) {
-        return `${(number * 100).toFixed(1)}%`;
+    // Older rows stored this as a percent, such as 10.
+    // Current rows store the decimal, such as 0.10.
+    if (Math.abs(number) > 1 && Math.abs(number) <= 100) {
+        number = number / 100;
     }
 
-    if (Math.abs(number) <= 100) {
-        return `${number.toFixed(1)}%`;
+    if (Math.abs(number) > 100) {
+        return "-";
     }
 
-    return "-";
+    return number > 0 ? `+${number.toFixed(2)}` : number.toFixed(2);
 }
 
 function formatProbability(value) {
