@@ -4015,8 +4015,10 @@ transition:.2s;
 }
 
 @media (max-width: 768px) {
+  html,
   body {
     overflow-x: hidden;
+    max-width: 100%;
   }
 
   .container,
@@ -4066,13 +4068,13 @@ transition:.2s;
   .player-page .stat-card,
   .team-profile-page .team-section,
   .team-profile-page .mlb-team-hero {
-    width: 100vw;
-    max-width: 100vw;
-    position: relative;
-    left: 50%;
-    right: 50%;
-    margin-left: -50vw;
-    margin-right: -50vw;
+    width: 100%;
+    max-width: 100%;
+    position: static;
+    left: auto;
+    right: auto;
+    margin-left: 0;
+    margin-right: 0;
     border-radius: 0;
     border-left: 0;
     border-right: 0;
@@ -4089,17 +4091,20 @@ transition:.2s;
   .bet-card .odds-table-wrap,
   .featured-prop-card .odds-table-wrap,
   .player-hero-card .odds-table-wrap,
+  .mlb-team-hero .odds-table-wrap,
+  .mlb-team-right .odds-table-wrap,
   .team-section .odds-table-wrap,
   .market-box .odds-table-wrap,
   .parlay-panel .odds-table-wrap {
-    width: 100vw;
-    max-width: 100vw;
-    position: relative;
-    left: 50%;
-    right: 50%;
-    margin-left: -50vw;
-    margin-right: -50vw;
-    border-radius: 0;
+    width: 100%;
+    max-width: 100%;
+    position: static;
+    left: auto;
+    right: auto;
+    margin-left: 0;
+    margin-right: 0;
+    overflow-x: auto;
+    box-sizing: border-box;
   }
 
   .odds-table,
@@ -4110,9 +4115,20 @@ transition:.2s;
     border-radius: 0;
   }
 
+  .odds-summary-table,
+  .mlb-team-right .odds-summary-table,
+  .bet-card-analytics .odds-summary-table {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
   .player-info,
   .player-season-head,
   .team-header-text,
+  .mlb-team-left,
+  .mlb-team-right > h2,
   .section-header,
   .leaderboard-group,
   .featured-prop-actions,

@@ -1593,13 +1593,13 @@
     .player-page .return-card,
     .player-page .stat-card,
     .team-profile-page .team-section {
-        width: 100vw;
-        max-width: 100vw;
-        position: relative;
-        left: 50%;
-        right: 50%;
-        margin-left: -50vw;
-        margin-right: -50vw;
+        width: 100%;
+        max-width: 100%;
+        position: static;
+        left: auto;
+        right: auto;
+        margin-left: 0;
+        margin-right: 0;
         border-radius: 0;
         border-left: 0;
         border-right: 0;
@@ -1610,13 +1610,14 @@
 
     .player-page .odds-table-wrap,
     .team-profile-page .odds-table-wrap {
-        width: 100vw;
-        max-width: 100vw;
-        position: relative;
-        left: 50%;
-        right: 50%;
-        margin-left: -50vw;
-        margin-right: -50vw;
+        width: 100%;
+        max-width: 100%;
+        position: static;
+        left: auto;
+        right: auto;
+        margin-left: 0;
+        margin-right: 0;
+        overflow-x: auto;
         border-radius: 0;
     }
 

@@ -110,6 +110,23 @@ async function loadLocalRoster(league) {
 
 }
 
+function mergeRosters(published, local) {
+    const byId = new Map();
+
+    for (const row of local || []) {
+        const id = String(row?.Id || "").trim();
+        if (id) byId.set(id, row);
+    }
+
+    for (const row of published || []) {
+        const id = String(row?.Id || "").trim();
+        if (!id) continue;
+        byId.set(id, { ...(byId.get(id) || {}), ...row });
+    }
+
+    return [...byId.values()];
+}
+
 export async function handler(event) {
 
     let stage = "starting player endpoint";
@@ -160,23 +177,25 @@ export async function handler(event) {
         const rosterStart =
             Date.now();
 
-        let roster;
+        let roster = [];
 
-        if (
-            league === "nfl" ||
-            league === "nba" ||
-            league === "nhl" ||
-            league === "mlb"
-        ) {
+        try {
+            roster = await loadLocalRoster(league);
+        } catch (rosterError) {
+            console.warn(
+                "Local roster unavailable:",
+                rosterError?.message || String(rosterError)
+            );
+        }
 
-            roster =
-                await loadLocalRoster(league);
-
-        } else {
-
-            roster =
-                await loadCSV(source.roster);
-
+        try {
+            const published = await loadCSV(source.roster);
+            roster = mergeRosters(published, roster);
+        } catch (rosterError) {
+            console.warn(
+                "Published roster unavailable:",
+                rosterError?.message || String(rosterError)
+            );
         }
 
         console.log(

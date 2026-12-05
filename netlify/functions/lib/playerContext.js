@@ -16,6 +16,31 @@ import { findPlayerToday } from "./today.js";
 import { findPlayerProps } from "./playerProps.js";
 import { findPlayerGame } from "./gameOdds.js";
 
+function profileFromSheets(playerId, seasonRows, gameLogRows, trendRows) {
+    const id = String(playerId);
+    const matches = (row) => String(row?.["Player ID"] || row?.Id || "") === id;
+    const source =
+        (seasonRows || []).find(matches) ||
+        (gameLogRows || []).find(matches) ||
+        (trendRows || []).find(matches);
+
+    if (!source) return null;
+
+    const name = String(source["Player Name"] || source["Full Name"] || "Player").trim();
+    const parts = name.split(/\s+/).filter(Boolean);
+
+    return {
+        Id: id,
+        "First Name": parts[0] || name,
+        "Last Name": parts.slice(1).join(" "),
+        "Full Name": name,
+        "Team Name": source["Team Name"] || source["Team"] || "",
+        "Team Abbreviation": source["Team Abbreviation"] || "",
+        Position: source["Position"] || source["Position Code"] || "",
+        "Position Code": source["Position Code"] || source["Position"] || ""
+    };
+}
+
 function loadPlayerContext({
     league,
     playerId,
@@ -28,7 +53,7 @@ function loadPlayerContext({
 }) {
     const profile = roster.find(player =>
         String(player.Id) === String(playerId)
-    );
+    ) || profileFromSheets(playerId, seasonRows, gameLogRows, trendRows);
 
     if (!profile) {
         return null;
