@@ -1,4 +1,4 @@
-Sportacular full site — version 20261205c
+Sportacular full site — version 20261205d
 
 This is NOT the copy already on GitHub. GitHub main is still 20261204a.
 After this unzip, git status must show modified files. A clean status means
@@ -6,22 +6,22 @@ the zip was extracted somewhere else. Do not commit a clean tree.
 
 Do this from inside the props-site folder:
 
-  unzip -o "$HOME/Downloads/sportacular-site-update-20261205c.zip" -d .
-  grep "20261205c" index.html
+  unzip -o "$HOME/Downloads/sportacular-site-update-20261205d.zip" -d .
+  grep "20261205d" index.html
   ls netlify/functions/player.js
   git status --short
 
-grep must print style.css?v=20261205c. player.js must exist.
+grep must print style.css?v=20261205d. player.js must exist.
 git status must list index.html, script.js, style.css, and player-page.js.
 
 Then publish:
 
   git add .
-  git commit -m "Sportacular page fixes 20261205c"
+  git commit -m "Sportacular page fixes 20261205d"
   git push origin main
 
 After Netlify finishes, view source on the homepage.
-It must say style.css?v=20261205c and script.js?v=20261205c.
+It must say style.css?v=20261205d and script.js?v=20261205d.
 
 What this changes versus the live 20261204a site:
 - Homepage Top Open Player Props numbering starts at #1

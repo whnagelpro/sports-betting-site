@@ -3748,7 +3748,7 @@ transition:.2s;
 .player-combo-input {
   display: block;
   width: 100%;
-  margin: 0 0 8px;
+  margin: 0;
 }
 
 @media (max-width: 768px) {
@@ -3865,30 +3865,66 @@ transition:.2s;
 .player-combo {
   position: relative;
   width: 100%;
+  min-width: 0;
+  margin: 0;
 }
 
 .player-combo-native {
   display: none;
 }
 
+.league-controls .player-combo .player-combo-input,
+.control-box .player-combo .player-combo-input,
 .player-combo .player-combo-input {
   display: block;
   width: 100%;
-  margin: 6px 0 0;
-  padding-right: 36px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 34px 0 12px;
+  line-height: 38px;
+  font: inherit;
+  box-sizing: border-box;
 }
 
 .player-combo-toggle {
   position: absolute;
-  right: 2px;
-  top: 6px;
+  right: 0;
+  top: 0;
   width: 34px;
-  height: 38px;
+  height: 40px;
   border: 0;
   background: transparent;
   color: #dbe7ff;
-  font-size: 14px;
+  font-size: 12px;
+  line-height: 40px;
   cursor: pointer;
+}
+
+.league-controls select.sportsbook-select,
+.league-controls .filter-reset-btn,
+.league-controls .player-combo .player-combo-input {
+  height: 40px;
+  min-height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .league-controls select.sportsbook-select,
+  .league-controls .filter-reset-btn,
+  .league-controls .player-combo .player-combo-input,
+  .control-box .player-combo .player-combo-input {
+    height: 44px;
+    min-height: 44px;
+    line-height: 42px;
+  }
+
+  .player-combo-toggle {
+    height: 44px;
+    line-height: 44px;
+  }
 }
 
 .player-combo-list {
@@ -3973,6 +4009,117 @@ transition:.2s;
   .player-page .featured-prop-actions,
   .player-page .stats-panel h3,
   .player-page .matchup-card {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .container,
+  .player-page .container,
+  main.team-profile-page {
+    width: 100%;
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .site-header .container,
+  .site-footer .container,
+  .league-hero .container,
+  .league-controls .container,
+  .nav {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .leaderboard-box,
+  .bet-card,
+  .prop-card,
+  .player-hero-card,
+  .featured-prop-card,
+  .stats-panel,
+  .player-summary-card,
+  .matchup-card,
+  .return-card,
+  .stat-card,
+  .market-box,
+  .mlb-team-hero,
+  .team-section,
+  .rank-item,
+  .parlay-panel,
+  .trend-card,
+  .home-featured,
+  .spotlight-card,
+  .empty-state,
+  .props-locked-box,
+  .player-page .player-hero-card,
+  .player-page .featured-prop-card,
+  .player-page .stats-panel,
+  .player-page .player-summary-card,
+  .player-page .matchup-card,
+  .player-page .return-card,
+  .player-page .stat-card,
+  .team-profile-page .team-section,
+  .team-profile-page .mlb-team-hero {
+    width: 100vw;
+    max-width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    --card-pad: 0px;
+    padding-left: 0;
+    padding-right: 0;
+    box-sizing: border-box;
+  }
+
+  .odds-table-wrap,
+  .player-page .odds-table-wrap,
+  .team-profile-page .odds-table-wrap,
+  .leaderboard-box .odds-table-wrap,
+  .bet-card .odds-table-wrap,
+  .featured-prop-card .odds-table-wrap,
+  .player-hero-card .odds-table-wrap,
+  .team-section .odds-table-wrap,
+  .market-box .odds-table-wrap,
+  .parlay-panel .odds-table-wrap {
+    width: 100vw;
+    max-width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    border-radius: 0;
+  }
+
+  .odds-table,
+  .player-page .odds-table,
+  .team-profile-page .odds-table {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
+
+  .player-info,
+  .player-season-head,
+  .team-header-text,
+  .section-header,
+  .leaderboard-group,
+  .featured-prop-actions,
+  .stats-panel > h3,
+  .team-section > h2,
+  .team-section > h3,
+  .team-section > p {
     padding-left: 16px;
     padding-right: 16px;
   }

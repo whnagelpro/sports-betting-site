@@ -5436,6 +5436,7 @@ async function renderNHLTrends() {
   try {
     const rows = await fetchLeagueTrends(NHL_TRENDS_CSV_URL);
     const roster = await rosterPositionMap("nhl");
+    rememberNhlGoalies(rows, roster);
     updateLastUpdated("nhl-trends-last-updated");
 
     const renderPage = () => {
@@ -5697,6 +5698,7 @@ async function fetchLeagueTrends(csvUrl) {
 }
 
 const ROSTER_POSITIONS = {};
+let NHL_GOALIE_NAMES = new Set();
 
 function canonPlayerName(value) {
   return String(value || "")
@@ -5800,13 +5802,28 @@ function nflTrendPositionAllowed(stat, position) {
   return false;
 }
 
+function rememberNhlGoalies(rows, roster) {
+  const names = new Set();
+  roster.forEach((position, name) => {
+    if (isGoaliePosition(position)) names.add(name);
+  });
+  rows.forEach((row) => {
+    if (String(row["Stat Type"] || "") !== "Saves") return;
+    const season = Number(row["Season Avg"]);
+    const last5 = Number(row["Last 5 Avg"]);
+    if ((Number.isFinite(season) && season > 0) || (Number.isFinite(last5) && last5 > 0)) {
+      names.add(canonPlayerName(row["Player Name"]));
+    }
+  });
+  NHL_GOALIE_NAMES = names;
+}
+
 function trendRowAllowed(league, stat, position, row, rosterSize) {
-  if (league === "nhl" && stat === "Saves") {
-    if (isGoaliePosition(position)) return true;
-    if (position) return false;
-    const season = Number(row?.["Season Avg"]);
-    const last5 = Number(row?.["Last 5 Avg"]);
-    return (Number.isFinite(season) && season > 0) || (Number.isFinite(last5) && last5 > 0);
+  if (league === "nhl") {
+    const name = canonPlayerName(row?.["Player Name"]);
+    const goalie = isGoaliePosition(position) || NHL_GOALIE_NAMES.has(name);
+    if (stat === "Saves") return goalie;
+    return !goalie;
   }
   if (league === "mlb") {
     if (!position) return !rosterSize;

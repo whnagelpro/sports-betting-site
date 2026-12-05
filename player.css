@@ -1575,3 +1575,55 @@
         padding-bottom: 16px;
     }
 }
+
+@media (max-width: 768px) {
+    .player-page .container,
+    main.team-profile-page {
+        width: 100%;
+        max-width: none;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .player-page .player-hero-card,
+    .player-page .featured-prop-card,
+    .player-page .stats-panel,
+    .player-page .player-summary-card,
+    .player-page .matchup-card,
+    .player-page .return-card,
+    .player-page .stat-card,
+    .team-profile-page .team-section {
+        width: 100vw;
+        max-width: 100vw;
+        position: relative;
+        left: 50%;
+        right: 50%;
+        margin-left: -50vw;
+        margin-right: -50vw;
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        padding-left: 0;
+        padding-right: 0;
+        box-sizing: border-box;
+    }
+
+    .player-page .odds-table-wrap,
+    .team-profile-page .odds-table-wrap {
+        width: 100vw;
+        max-width: 100vw;
+        position: relative;
+        left: 50%;
+        right: 50%;
+        margin-left: -50vw;
+        margin-right: -50vw;
+        border-radius: 0;
+    }
+
+    .player-page .odds-table,
+    .team-profile-page .odds-table {
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+    }
+}
