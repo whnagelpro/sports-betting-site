@@ -172,7 +172,11 @@ export function buildGameLogs(context) {
 
                 hitsAllowed: game.hitsAllowed,
 
-                walks: game.walks
+                walks: game.walks,
+
+                wins: game.wins ?? null,
+
+                losses: game.losses ?? null
 
             };
 
@@ -198,7 +202,13 @@ export function buildGameLogs(context) {
 
         walks: game.walks,
 
-        strikeouts: game.strikeouts
+        strikeouts: game.strikeouts,
+
+        atBats: game.atBats ?? null,
+
+        hitByPitch: game.hitByPitch ?? null,
+
+        sacFlies: game.sacFlies ?? null
 
     }));
 

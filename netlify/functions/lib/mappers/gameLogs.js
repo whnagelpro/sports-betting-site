@@ -9,7 +9,7 @@ function mapGameLogs(gameLogs, position) {
         return [];
     }
 
-    const isPitcher = ["SP", "RP", "P"].includes(
+    const isPitcher = ["SP", "RP", "P", "CL"].includes(
         (position || "").toUpperCase()
     );
 
