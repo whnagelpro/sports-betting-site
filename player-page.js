@@ -104,13 +104,13 @@ function renderPlayerProfileGuide() {
                 ? "The table on the right side of the player card. The stats are Games, Points, Rebounds, Assists, Threes, and PRA. Season totals are the counting stats. Per game divides those totals by games played. Use the View menu to switch. A missing number says —."
                 : currentLeague === "nhl"
                 ? "The table on the right side of the player card. A skater shows Games, Goals, Assists, Points, and Shots on Goal. A goalie shows Games, Record, Saves, GAA, and Save Percentage. Record is wins, regulation losses, and overtime or shootout losses when there is one, such as 7-4 or 7-4-1. Season totals are the counting stats. Per game divides those totals by games played. GAA and Save Percentage stay rates in both views. Save Percentage uses three decimals, such as .912. GAA uses two decimals. Use the View menu to switch. A missing number says —."
-                : "The table on the right side of the player card. A hitter shows Games, Hits, Runs, RBIs, Home Runs, Total Bases, Walks, and Strikeouts. AVG, OBP, and SLG need at-bats, and the published log does not include at-bats, so those rates are not invented here. A pitcher shows Games, Innings Pitched, Strikeouts, Earned Runs, Hits Allowed, Walks, WHIP, and ERA. WHIP and ERA are calculated from innings, hits, walks, and earned runs. Wins and losses are not in the published log, so they are not shown. Season totals are the counting stats. Per game divides those totals by games played. WHIP and ERA stay season rates in both views. Use the View menu to switch. A missing number says —.")}
+                : "The table on the right side of the player card. A hitter shows Games, Hits, Runs, RBIs, Home Runs, Total Bases, Walks, and Strikeouts. AVG, OBP, and SLG are added when the published game log includes at-bats. AVG is hits divided by at-bats. SLG is total bases divided by at-bats. OBP is hits, walks, and hit-by-pitches divided by at-bats, walks, hit-by-pitches, and sacrifice flies. A pitcher shows Games, Innings Pitched, Strikeouts, Earned Runs, Hits Allowed, Walks, WHIP, and ERA. WHIP and ERA are calculated from innings, hits, walks, and earned runs. Wins and Losses are added when the published log includes the decision. Season totals are the counting stats. Per game divides those totals by games played. AVG, OBP, SLG, WHIP, and ERA stay season rates in both views. Use the View menu to switch. A missing number says —.")}
             ${guideItem("Recent Performance", currentLeague === "nfl"
                 ? "The table of the last 10 games. Date and Opponent come first. A quarterback then shows Passing Yards, Passing TDs, Interceptions, Completions, Pass Attempts, Rushing Yards, Rushing Attempts, and Rushing TDs. A running back shows Rushing Yards, Rushing Attempts, Rushing TDs, Receptions, Receiving Yards, and Receiving TDs. A receiver or tight end shows Receptions, Receiving Yards, and Receiving TDs. A defensive player shows Tackles, Sacks, Tackles For Loss, Passes Defended, and Defensive Interceptions. A kicker shows Field Goals Made and Kicking Points. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nba"
                 ? "The table of the last 10 games. The columns are Date, Opponent, MIN, PTS, REB, AST, 3PM, STL, BLK, and TO. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : currentLeague === "nhl"
-                ? "The table of the last 10 games. A skater shows Date, Opponent, G, A, PTS, SOG, PPP, HIT, and BLK. A goalie shows Date, Opponent, Result, Saves, Goals Against, and Save %. Save % uses three decimals, such as .912. A relief appearance that did not face every shot leaves Result, Goals Against, and Save % as —. A missing skater number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
+                ? "The table of the last 10 games. A skater shows Date, Opponent, G, A, PTS, SOG, PPP, HIT, and BLK. A goalie shows Date, Opponent, Result, Saves, Goals Against, and Save %. Current Player Trends for a goalie also includes Goals Allowed, using only the games where that goalie faced every shot. Lower is better. Save % uses three decimals, such as .912. A relief appearance that did not face every shot leaves Result, Goals Against, and Save % as —. A missing skater number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available."
                 : "The table of the last 10 games. A hitter shows Date, Opponent, H, R, RBI, HR, TB, BB, and SO. A pitcher shows Date, Opponent, IP, SO, ER, H, and BB. A missing number says 0. A missing opponent or date says -. If there are no games, the page says: No recent games available.")}
         </div>
     </div>`;
@@ -767,26 +767,120 @@ function baseballOuts(value) {
     return Math.round(number * 3);
 }
 
+function goalieGoalsAllowedTrend() {
+    if (!isNhlGoalie() || !player) return null;
+    const dated = (player.gameLogs || [])
+        .filter((game) => Number.isFinite(Number(game.goalsAgainst)))
+        .sort((a, b) => String(b.gameDate || "").localeCompare(String(a.gameDate || "")));
+    if (dated.length < 3) return null;
+    const nums = dated.map((game) => Number(game.goalsAgainst));
+    const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
+    const season = mean(nums);
+    const windowAvg = (count) => mean(nums.slice(0, Math.min(count, nums.length)));
+    const hit = (count) => {
+        const slice = nums.slice(0, Math.min(count, nums.length));
+        return slice.filter((value) => value <= season).length / slice.length;
+    };
+    const last5 = windowAvg(5);
+    const score = season ? ((last5 - season) / season) * 100 : 0;
+    let strength = "Moderate Trend";
+    let direction = "Flat";
+    if (score <= -15) {
+        strength = "Elite Trend";
+        direction = "Down";
+    } else if (score <= -8) {
+        strength = "Strong Trend";
+        direction = "Down";
+    } else if (score < -3) {
+        direction = "Down";
+    } else if (score >= 15) {
+        strength = "Cold Trend";
+        direction = "Up";
+    } else if (score > 3) {
+        strength = "Weak Trend";
+        direction = "Up";
+    }
+    return {
+        "Stat Type": "Goals Allowed",
+        "Trend Strength": strength,
+        "Trend Direction": direction,
+        "Trend Score": score,
+        "Above Season %": score,
+        "Last 3 Avg": windowAvg(3),
+        "Last 5 Avg": last5,
+        "Last 10 Avg": windowAvg(10),
+        "Season Avg": season,
+        "Hit Rate Last 3": hit(3),
+        "Hit Rate Last 5": hit(5),
+        "Hit Rate Last 10": hit(10),
+        "Risk Tier": dated.length < 5 ? "Medium" : "Low",
+        "Trend Note": "Goals allowed in games where this goalie faced every shot. Lower is better. A negative Trend Score means the last 5 allowed fewer goals than the season rate."
+    };
+}
+
+function sheetLogNumber(game, key) {
+    if (!game || !Object.prototype.hasOwnProperty.call(game, key) || game[key] === null || game[key] === "") return null;
+    const number = Number(game[key]);
+    return Number.isFinite(number) ? number : null;
+}
+
+function decisionTotal(values) {
+    const nums = values.filter((value) => value !== null && Number.isFinite(value) && value >= 0);
+    if (!nums.length) return null;
+    if (nums.some((value) => value > 1)) return Math.max(...nums);
+    return nums.reduce((sum, value) => sum + value, 0);
+}
+
+function pushSeasonRate(stats, label, value) {
+    if (!Array.isArray(stats) || !Number.isFinite(value)) return;
+    if (stats.some((stat) => String(stat?.label || "").toUpperCase() === label.toUpperCase())) return;
+    stats.push({ label, value });
+}
+
 function applyMlbRateStats() {
-    if ((currentLeague || "").toLowerCase() !== "mlb" || !player || isMlbHitterPlayer()) return;
+    if ((currentLeague || "").toLowerCase() !== "mlb" || !player) return;
     const season = (player.seasonPanels || []).find((panel) => panel?.title === "Season Production");
     if (!season || !Array.isArray(season.stats)) return;
-    const valueOf = (label) => season.stats.find((stat) => String(stat?.label || "").toLowerCase() === label)?.value;
-    const outs = baseballOuts(valueOf("innings pitched"));
-    const hits = Number(valueOf("hits allowed"));
-    const walks = Number(valueOf("walks"));
-    const earnedRuns = Number(valueOf("earned runs"));
-    if (!outs || ![hits, walks, earnedRuns].every(Number.isFinite)) return;
-    const innings = outs / 3;
-    const already = new Set(season.stats.map((stat) => String(stat?.label || "").toUpperCase()));
-    if (!already.has("WHIP")) season.stats.push({ label: "WHIP", value: (hits + walks) / innings });
-    if (!already.has("ERA")) season.stats.push({ label: "ERA", value: (earnedRuns * 9) / innings });
-    const perGame = (player.seasonPanels || []).find((panel) => String(panel?.title || "").toLowerCase() === "per game");
-    if (perGame && Array.isArray(perGame.stats)) {
-        const have = new Set(perGame.stats.map((stat) => String(stat?.label || "").toUpperCase()));
-        if (!have.has("WHIP")) perGame.stats.push({ label: "WHIP", value: (hits + walks) / innings });
-        if (!have.has("ERA")) perGame.stats.push({ label: "ERA", value: (earnedRuns * 9) / innings });
+    const logs = player.gameLogs || [];
+
+    if (!isMlbHitterPlayer()) {
+        const valueOf = (label) => season.stats.find((stat) => String(stat?.label || "").toLowerCase() === label)?.value;
+        const outs = baseballOuts(valueOf("innings pitched"));
+        const hits = Number(valueOf("hits allowed"));
+        const walks = Number(valueOf("walks"));
+        const earnedRuns = Number(valueOf("earned runs"));
+        if (outs && [hits, walks, earnedRuns].every(Number.isFinite)) {
+            const innings = outs / 3;
+            pushSeasonRate(season.stats, "WHIP", (hits + walks) / innings);
+            pushSeasonRate(season.stats, "ERA", (earnedRuns * 9) / innings);
+            const perGame = (player.seasonPanels || []).find((panel) => String(panel?.title || "").toLowerCase() === "per game");
+            if (perGame && Array.isArray(perGame.stats)) {
+                pushSeasonRate(perGame.stats, "WHIP", (hits + walks) / innings);
+                pushSeasonRate(perGame.stats, "ERA", (earnedRuns * 9) / innings);
+            }
+        }
+        const wins = decisionTotal(logs.map((game) => sheetLogNumber(game, "wins")));
+        const losses = decisionTotal(logs.map((game) => sheetLogNumber(game, "losses")));
+        if (wins !== null) pushSeasonRate(season.stats, "Wins", wins);
+        if (losses !== null) pushSeasonRate(season.stats, "Losses", losses);
+        return;
     }
+
+    const atBats = logs.reduce((total, game) => {
+        const value = sheetLogNumber(game, "atBats");
+        return value === null ? total : total + value;
+    }, 0);
+    const hasAtBats = logs.some((game) => sheetLogNumber(game, "atBats") !== null);
+    if (!hasAtBats || !atBats) return;
+    const hits = sumGameLog("hits");
+    const walks = sumGameLog("walks");
+    const totalBases = sumGameLog("totalBases");
+    const hitByPitch = logs.reduce((total, game) => total + (sheetLogNumber(game, "hitByPitch") || 0), 0);
+    const sacFlies = logs.reduce((total, game) => total + (sheetLogNumber(game, "sacFlies") || 0), 0);
+    const obpDenom = atBats + walks + hitByPitch + sacFlies;
+    pushSeasonRate(season.stats, "AVG", hits / atBats);
+    pushSeasonRate(season.stats, "SLG", totalBases / atBats);
+    if (obpDenom) pushSeasonRate(season.stats, "OBP", (hits + walks + hitByPitch) / obpDenom);
 }
 
 function isMlbHitterPlayer() {
@@ -2601,6 +2695,8 @@ function renderTrendCards() {
             if (isNhlGoalie()) return stat === "saves";
             return stat !== "saves";
         });
+        const goalsAllowed = goalieGoalsAllowedTrend();
+        if (goalsAllowed) sourceRows = [...sourceRows, goalsAllowed];
     }
 
     if (!sourceRows.length) {
@@ -2806,6 +2902,10 @@ function formatStatValue(value, label = "") {
 
     if (lower === "gaa" || lower.includes("goals against average") || lower === "era" || lower === "whip") {
         return number.toFixed(2);
+    }
+
+    if (lower === "avg" || lower === "obp" || lower === "slg") {
+        return formatSavePercentage(number);
     }
 
     if (

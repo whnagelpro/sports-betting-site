@@ -42,6 +42,9 @@ function mapGameLogs(gameLogs, position) {
                     log["Pitcher Walks"] || 0
                 ),
 
+                wins: log["Wins"] === undefined || log["Wins"] === "" ? null : Number(log["Wins"]),
+                losses: log["Losses"] === undefined || log["Losses"] === "" ? null : Number(log["Losses"]),
+
                 raw: log
             };
         }
@@ -189,6 +192,10 @@ function mapGameLogs(gameLogs, position) {
             hitsRunsRBIs: Number(
                 log["Hits + Runs + RBIs"] || 0
             ),
+
+            atBats: log["At Bats"] === undefined || log["At Bats"] === "" ? null : Number(log["At Bats"]),
+            hitByPitch: log["Hit By Pitch"] === undefined || log["Hit By Pitch"] === "" ? null : Number(log["Hit By Pitch"]),
+            sacFlies: log["Sac Flies"] === undefined || log["Sac Flies"] === "" ? null : Number(log["Sac Flies"]),
 
             raw: log
         };

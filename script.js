@@ -3036,43 +3036,123 @@ function populatePropTypeFilter(selectId, items, onChange) {
 
 function ensurePlayerCombo(select) {
   if (!select) return null;
-  const inputId = `${select.id}-search`;
-  let input = document.getElementById(inputId);
-  if (!input) {
-    input = document.createElement("input");
-    input.id = inputId;
-    input.type = "search";
-    input.className = "sportsbook-select player-combo-input";
-    input.placeholder = "Type a player";
-    input.autocomplete = "off";
-    input.setAttribute("aria-label", "Type a player name");
-    select.parentNode.insertBefore(input, select);
+  const stray = document.getElementById(`${select.id}-search`);
+  if (stray && !stray.closest(".player-combo")) stray.remove();
+  if (select.dataset.comboReady === "1") {
+    return select.parentElement.querySelector(".player-combo-input");
   }
+  select.dataset.comboReady = "1";
+  const wrap = document.createElement("div");
+  wrap.className = "player-combo";
+  select.parentNode.insertBefore(wrap, select);
+  wrap.appendChild(select);
+  select.classList.add("player-combo-native");
+  select.tabIndex = -1;
+
+  const input = document.createElement("input");
+  input.id = `${select.id}-search`;
+  input.type = "text";
+  input.className = "sportsbook-select player-combo-input";
+  input.placeholder = "All Players";
+  input.autocomplete = "off";
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-expanded", "false");
+  input.setAttribute("aria-label", "Player");
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "player-combo-toggle";
+  toggle.setAttribute("aria-label", "Show players");
+  toggle.textContent = "▾";
+
+  const list = document.createElement("ul");
+  list.className = "player-combo-list";
+  list.hidden = true;
+  list.id = `${select.id}-list`;
+  input.setAttribute("aria-controls", list.id);
+
+  wrap.insertBefore(input, select);
+  wrap.insertBefore(toggle, select);
+  wrap.insertBefore(list, select);
+
+  const setOpen = (open) => {
+    list.hidden = !open;
+    input.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  toggle.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setOpen(list.hidden);
+    if (!list.hidden) input.focus();
+  });
+  input.addEventListener("focus", () => setOpen(true));
+  document.addEventListener("click", (event) => {
+    if (!wrap.contains(event.target)) setOpen(false);
+  });
   return input;
+}
+
+function fillPlayerCombo(select, names, onChange, exactNames) {
+  const input = ensurePlayerCombo(select);
+  if (!select || !input) return;
+  const query = input.value.trim().toLowerCase();
+  const currentValue = [...select.options].some((option) => option.value === select.value)
+    ? select.value
+    : "All";
+  const list = select.parentElement.querySelector(".player-combo-list");
+  const sorted = [...names].sort((a, b) => a.localeCompare(b));
+  const visible = query ? sorted.filter((name) => name.toLowerCase().includes(query)) : sorted;
+
+  populateSelectOptions(select.id, sorted, "All Players", currentValue);
+  if (exactNames && input.value && sorted.includes(input.value)) select.value = input.value;
+
+  if (list) {
+    list.replaceChildren();
+    const addOption = (value, label) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.value = value;
+      button.textContent = label;
+      item.appendChild(button);
+      list.appendChild(item);
+    };
+    addOption("All", "All Players");
+    visible.forEach((name) => addOption(name, name));
+    list.querySelectorAll("button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const value = button.dataset.value || "All";
+        input.value = value === "All" ? "" : value;
+        select.value = value === "All" || [...select.options].some((option) => option.value === value) ? value : "All";
+        list.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+        onChange();
+      });
+    });
+    if (document.activeElement === input) list.hidden = false;
+  }
+
+  if (!select.dataset.comboBound) {
+    select.dataset.comboBound = "1";
+    input.addEventListener("input", () => {
+      select.value = "All";
+      onChange();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        list.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
 }
 
 function populatePlayerFilter(selectId, items, onChange) {
   const select = document.getElementById(selectId);
   if (!select) return;
-
-  const input = ensurePlayerCombo(select);
-  const query = (input?.value || "").trim().toLowerCase();
-  const currentValue = select.value || "All";
-  let players = [...new Set(items.map(getPropFullName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  if (query) players = players.filter((name) => name.toLowerCase().includes(query));
-
-  populateSelectOptions(selectId, players, query ? "Matching players" : "All Players", currentValue);
-  if (!select.dataset.comboBound) {
-    select.dataset.comboBound = "1";
-    select.addEventListener("change", () => {
-      if (input && select.value !== "All" && document.activeElement !== input) input.value = select.value;
-      onChange();
-    });
-    input.addEventListener("input", () => {
-      if (!input.value.trim()) select.value = "All";
-      onChange();
-    });
-  }
+  const players = [...new Set(items.map(getPropFullName).filter(Boolean))];
+  fillPlayerCombo(select, players, onChange, true);
 }
 
 function getPropDisplayOdds(prop) {
@@ -4036,7 +4116,7 @@ const allProps = [
       return { html, next: startRank + items.length };
     };
 
-    const liveTable = propTable("Live", propGroups.live, 0, 1);
+    const liveTable = propTable("Live", propGroups.live, 0, 0);
     const upcomingTable = propTable("Upcoming", propGroups.upcoming, propGroups.live.length, liveTable.next);
     container.innerHTML = liveTable.html + upcomingTable.html +
       (hasFullPropsAccess
@@ -4749,26 +4829,40 @@ function profileSummaryTable(rows) {
   return `<div class="odds-table-wrap"><table class="odds-table odds-summary-table"><tbody>${body}</tbody></table></div>`;
 }
 
+function installGuideTaps() {
+  if (document.documentElement.dataset.guideTaps === "1") return;
+  document.documentElement.dataset.guideTaps = "1";
+  document.addEventListener("click", (event) => {
+    const term = event.target.closest?.(".hover-guide-term");
+    if (!term) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    const item = term.closest(".hover-guide-item");
+    if (!item) return;
+    const open = item.classList.contains("tooltip-open");
+    document.querySelectorAll(".hover-guide-item.tooltip-open").forEach((el) => el.classList.remove("tooltip-open"));
+    if (!open) item.classList.add("tooltip-open");
+  }, true);
+  document.addEventListener("click", (event) => {
+    if (event.target.closest?.(".hover-guide-item")) return;
+    document.querySelectorAll(".hover-guide-item.tooltip-open").forEach((el) => el.classList.remove("tooltip-open"));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const term = event.target.closest?.(".hover-guide-term");
+    if (!term) return;
+    event.preventDefault();
+    term.click();
+  });
+}
+
 function bindProfileGuide(root) {
+  installGuideTaps();
   if (!root) return;
   root.querySelectorAll(".hover-guide-term").forEach((term) => {
-    if (term.dataset.bound === "1") return;
-    term.dataset.bound = "1";
     term.setAttribute("role", "button");
     term.setAttribute("tabindex", "0");
-    const toggle = (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const item = term.closest(".hover-guide-item");
-      if (!item) return;
-      const open = item.classList.contains("tooltip-open");
-      document.querySelectorAll(".hover-guide-item.tooltip-open").forEach((el) => el.classList.remove("tooltip-open"));
-      if (!open) item.classList.add("tooltip-open");
-    };
-    term.addEventListener("click", toggle);
-    term.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") toggle(event);
-    });
   });
 }
 
@@ -4788,6 +4882,7 @@ const SCORE_GUIDE_TERMS = [
 ];
 
 function installScoreGuides() {
+  installGuideTaps();
   document.querySelectorAll(".guide-panel-text").forEach((node) => {
     if (/hover over any term/i.test(node.textContent)) {
       node.textContent = "Tap a term to read the definition. On a computer, hover works too.";
@@ -4799,9 +4894,6 @@ function installScoreGuides() {
     const panelTitle = title.toLowerCase();
     const isOddsOrProps = panelTitle.includes("odds") || panelTitle.includes("prop");
     if (!isOddsOrProps) return;
-    links.querySelectorAll(".hover-guide-term").forEach((term) => {
-      term.dataset.bound = "1";
-    });
     SCORE_GUIDE_TERMS.forEach(([term, body]) => {
       const existing = [...links.querySelectorAll(".hover-guide-term")].find((node) => node.textContent.trim() === term);
       if (existing) {
@@ -5386,7 +5478,7 @@ async function renderNHLTrends() {
         .filter((row) => row["Player Name"])
         .filter((row) => row["Stat Type"] === selectedStat)
         .filter((row) => selectedStat !== "Power Play Points")
-        .filter((row) => trendRowAllowed("nhl", selectedStat, trendPlayerPosition(roster, row)))
+        .filter((row) => trendRowAllowed("nhl", selectedStat, trendPlayerPosition(roster, row), row, roster.size))
         .filter((row) => !Number.isNaN(Number(row["Last 5 Avg"])));
 
       populateTrendsPlayerFilter("nhl-trends-player-filter", filteredRows, renderPage);
@@ -5606,12 +5698,23 @@ async function fetchLeagueTrends(csvUrl) {
 
 const ROSTER_POSITIONS = {};
 
+function canonPlayerName(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\b(jr|sr|ii|iii|iv)\b/g, "")
+    .replace(/[^a-z\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function rosterName(row) {
-  return String(
+  return canonPlayerName(
     row["Full Name"] ||
     row["Player Name"] ||
     `${row["First Name"] || ""} ${row["Last Name"] || ""}`
-  ).trim().toLowerCase();
+  );
 }
 
 async function rosterPositionMap(league) {
@@ -5637,7 +5740,7 @@ async function rosterPositionMap(league) {
 }
 
 function trendPlayerPosition(map, row) {
-  return map.get(String(row["Player Name"] || "").trim().toLowerCase()) || "";
+  return map.get(canonPlayerName(row["Player Name"])) || "";
 }
 
 function isGoaliePosition(position) {
@@ -5678,21 +5781,35 @@ const NFL_RECEIVING_TRENDS = new Set([
   "Receiving TDs"
 ]);
 
-function nflTrendPositionAllowed(stat, position) {
-  const pos = String(position || "").toUpperCase();
-  const qb = pos === "QB";
-  const rb = pos === "RB" || pos === "FB";
-  const receiver = pos === "WR" || pos === "TE";
-  if (NFL_PASSING_TRENDS.has(stat)) return qb;
-  if (NFL_RUSHING_TRENDS.has(stat)) return qb || rb;
-  if (NFL_RECEIVING_TRENDS.has(stat)) return rb || receiver;
-  return true;
+function nflGroup(position) {
+  const pos = String(position || "").trim().toLowerCase();
+  if (!pos) return "";
+  if (pos === "qb" || pos.includes("quarterback")) return "QB";
+  if (pos === "rb" || pos === "fb" || pos.includes("running back") || pos.includes("fullback")) return "RB";
+  if (pos === "wr" || pos.includes("wide receiver")) return "WR";
+  if (pos === "te" || pos.includes("tight end")) return "TE";
+  return "OTHER";
 }
 
-function trendRowAllowed(league, stat, position) {
-  if (!position) return true;
-  if (league === "nhl" && stat === "Saves") return isGoaliePosition(position);
+function nflTrendPositionAllowed(stat, position) {
+  const group = nflGroup(position);
+  if (!group) return false;
+  if (NFL_PASSING_TRENDS.has(stat)) return group === "QB";
+  if (NFL_RUSHING_TRENDS.has(stat)) return group === "QB" || group === "RB";
+  if (NFL_RECEIVING_TRENDS.has(stat)) return group === "RB" || group === "WR" || group === "TE";
+  return false;
+}
+
+function trendRowAllowed(league, stat, position, row, rosterSize) {
+  if (league === "nhl" && stat === "Saves") {
+    if (isGoaliePosition(position)) return true;
+    if (position) return false;
+    const season = Number(row?.["Season Avg"]);
+    const last5 = Number(row?.["Last 5 Avg"]);
+    return (Number.isFinite(season) && season > 0) || (Number.isFinite(last5) && last5 > 0);
+  }
   if (league === "mlb") {
+    if (!position) return !rosterSize;
     const pitcher = isPitcherPosition(position);
     if (MLB_PITCHING_TRENDS.has(stat)) return pitcher;
     return !pitcher;
@@ -5716,30 +5833,10 @@ function createTrendCard(player) {
 function populateTrendsPlayerFilter(selectId, rows, onChange) {
   const select = document.getElementById(selectId);
   if (!select) return;
-
-  const input = ensurePlayerCombo(select);
-  const query = (input?.value || "").trim().toLowerCase();
-  const currentValue = select.value || "All";
-
-  let players = [...new Set(
-    rows
-      .map((row) => (row["Player Name"] || "").trim())
-      .filter(Boolean)
-  )].sort((a, b) => a.localeCompare(b));
-  if (query) players = players.filter((name) => name.toLowerCase().includes(query));
-
-  populateSelectOptions(selectId, players, query ? "Matching players" : "All Players", currentValue);
-  if (!select.dataset.comboBound) {
-    select.dataset.comboBound = "1";
-    select.addEventListener("change", () => {
-      if (input && select.value !== "All" && document.activeElement !== input) input.value = select.value;
-      onChange();
-    });
-    input.addEventListener("input", () => {
-      if (!input.value.trim()) select.value = "All";
-      onChange();
-    });
-  }
+  const players = [...new Set(
+    rows.map((row) => String(row["Player Name"] || "").trim()).filter(Boolean)
+  )];
+  fillPlayerCombo(select, players, onChange, true);
 }
 
 function setTrendsFiltersDisabled(filterIds, isDisabled) {
@@ -6089,7 +6186,7 @@ async function renderMLBTrends() {
       let filteredRows = rows
         .filter((row) => row["Player Name"])
         .filter((row) => row["Stat Type"] === selectedStat)
-        .filter((row) => trendRowAllowed("mlb", selectedStat, trendPlayerPosition(roster, row)))
+        .filter((row) => trendRowAllowed("mlb", selectedStat, trendPlayerPosition(roster, row), row, roster.size))
         .filter((row) => !Number.isNaN(Number(row["Last 5 Avg"])));
 
       populateTrendsPlayerFilter("mlb-trends-player-filter", filteredRows, renderPage);
@@ -6278,7 +6375,7 @@ async function renderNFLTrends() {
           (row) =>
             row["Stat Type"] === selectedStat
         )
-        .filter((row) => trendRowAllowed("nfl", selectedStat, trendPlayerPosition(roster, row)))
+        .filter((row) => trendRowAllowed("nfl", selectedStat, trendPlayerPosition(roster, row), row, roster.size))
         .filter(
           (row) =>
             !Number.isNaN(

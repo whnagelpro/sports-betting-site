@@ -1539,3 +1539,39 @@
 
     text-align: center;
 }
+
+@media (max-width: 768px) {
+    .player-hero-card,
+    .featured-prop-card,
+    .stats-panel,
+    .player-summary-card,
+    .matchup-card,
+    .return-card,
+    .stat-card {
+        padding-left: 0;
+        padding-right: 0;
+        border-radius: 0;
+        --card-pad: 0px;
+    }
+
+    .player-hero-card {
+        padding-top: 16px;
+        padding-bottom: 0;
+    }
+
+    .player-info,
+    .player-season-head,
+    .featured-prop-actions,
+    .stats-panel h3,
+    .return-card,
+    .matchup-card,
+    .stat-card {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .stat-card {
+        padding-top: 16px;
+        padding-bottom: 16px;
+    }
+}

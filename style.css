@@ -3861,3 +3861,119 @@ transition:.2s;
     z-index: 80;
   }
 }
+
+.player-combo {
+  position: relative;
+  width: 100%;
+}
+
+.player-combo-native {
+  display: none;
+}
+
+.player-combo .player-combo-input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  padding-right: 36px;
+}
+
+.player-combo-toggle {
+  position: absolute;
+  right: 2px;
+  top: 6px;
+  width: 34px;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: #dbe7ff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.player-combo-list {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 240px;
+  overflow: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #0f1727;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.player-combo-list button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: #f5f7fb;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.player-combo-list button:hover,
+.player-combo-list button:focus {
+  background: #1e293b;
+}
+
+.guide-panel .hover-guide-term {
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .player-page .container,
+  .team-profile-page .container {
+    width: 100%;
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .player-page .player-hero-card,
+  .player-page .featured-prop-card,
+  .player-page .stats-panel,
+  .player-page .player-summary-card,
+  .player-page .matchup-card,
+  .player-page .return-card,
+  .player-page .stat-card,
+  .player-page .odds-table-wrap,
+  .team-profile-page .team-header-content,
+  .team-profile-page .odds-table-wrap,
+  .team-profile-page .bet-card,
+  .team-profile-page .market-box {
+    --card-pad: 0px;
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    border-radius: 0;
+  }
+
+  .player-page .odds-table,
+  .team-profile-page .odds-table {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
+
+  .player-page .section-header,
+  .team-profile-page .section-header,
+  .player-page .player-info,
+  .player-page .player-season-head,
+  .player-page .return-card,
+  .player-page .featured-prop-actions,
+  .player-page .stats-panel h3,
+  .player-page .matchup-card {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
