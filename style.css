@@ -1714,6 +1714,12 @@ input.sportsbook-select {
   margin-left: 4px;
 }
 
+.trial-line {
+  color: #e2e8f0;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
 .savings {
   color: #22c55e;
   font-weight: 600;

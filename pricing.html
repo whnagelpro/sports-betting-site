@@ -24,7 +24,7 @@
   <meta name="twitter:image:alt" content="Sportacular Analytics sports analytics platform" />
   <link rel="icon" href="/favicon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=20261205g" />
+  <link rel="stylesheet" href="style.css?v=20261205h" />
   <!-- Privacy-friendly analytics by Plausible -->
   <script async src="https://plausible.io/js/pa-9G8t0yoXeeqqvOLtN6bvo.js"></script>
   <script>
@@ -140,7 +140,7 @@
         </div>
 
         <p class="pricing-subtext">
-          Annual plans are the best value for serious sports data analyzers.
+          Every paid plan starts with 7 days free. Your card is saved at checkout and is not charged today. Cancel from your Account page before the 7 days end and you will not be billed. After that, the plan renews at the price shown.
         </p>
 
         <p class="secure-checkout">
@@ -179,6 +179,7 @@
 
             <p class="price monthly-price">$9<span>/month</span></p>
             <p class="price annual-price hidden">$79<span>/year</span></p>
+            <p class="trial-line">7 days free, then this price</p>
             <p class="savings">Save $29 annually</p>
 
             <ul class="pricing-list">
@@ -199,7 +200,7 @@
               data-monthly-url="https://buy.stripe.com/dRmcN44O37vs3nG7R65c400"
               data-annual-url="https://buy.stripe.com/00w28q1BR2b8e2k6N25c407"
             >
-              Choose Veteran
+              Start 7-Day Trial
             </a>
           </article>
 
@@ -210,6 +211,7 @@
 
             <p class="price monthly-price">$19<span>/month</span></p>
             <p class="price annual-price hidden">$179<span>/year</span></p>
+            <p class="trial-line">7 days free, then this price</p>
             <p class="savings">Save $49 annually</p>
 
             <ul class="pricing-list">
@@ -229,7 +231,7 @@
               data-monthly-url="https://buy.stripe.com/dRmaEWbcrcPMcYg4EU5c404"
               data-annual-url="https://buy.stripe.com/bJe9ASeoD8zw2jC9Ze5c405"
             >
-              Choose All-Star
+              Start 7-Day Trial
             </a>
           </article>
 
@@ -239,6 +241,7 @@
 
             <p class="price monthly-price">$39<span>/month</span></p>
             <p class="price annual-price hidden">$349<span>/year</span></p>
+            <p class="trial-line">7 days free, then this price</p>
             <p class="savings">Save $119 annually</p>
 
             <ul class="pricing-list">
@@ -257,7 +260,7 @@
               data-monthly-url="https://buy.stripe.com/14AeVc1BReXU5vO5IY5c403"
               data-annual-url="https://buy.stripe.com/6oUcN4dkzg1Y2jCb3i5c406"
             >
-              Choose Hall-of-Famer
+              Start 7-Day Trial
             </a>
           </article>
 
@@ -267,6 +270,7 @@
 
             <p class="price monthly-price">$79<span>/month</span></p>
             <p class="price annual-price hidden">$749<span>/year</span></p>
+            <p class="trial-line">7 days free, then this price</p>
             <p class="savings">Save $199 annually</p>
 
             <ul class="pricing-list">
@@ -285,7 +289,7 @@
               data-monthly-url="https://buy.stripe.com/7sY00ifsH0308I03AQ5c402"
               data-annual-url="https://buy.stripe.com/4gM9AS1BR7vs5vO0oE5c401"
             >
-              Choose Legend
+              Start 7-Day Trial
             </a>
           </article>
         </div>
@@ -398,6 +402,8 @@
 
   document.querySelectorAll(".pricing-btn").forEach((button) => {
     button.addEventListener("click", async (event) => {
+      if (!button.getAttribute("data-plan")) return;
+
       event.preventDefault();
 
       try {
@@ -471,6 +477,6 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20261205g"></script>
+<script src="script.js?v=20261205h"></script>
 </body>
 </html>
