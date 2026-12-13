@@ -28,15 +28,45 @@ function sameParlayBook(vendor, book) {
   return clean(vendor) === clean(book);
 }
 
+function samePropName(left, right) {
+  const clean = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const a = clean(left);
+  const b = clean(right);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const short = a.length <= b.length ? a : b;
+  const long = a.length <= b.length ? b : a;
+  return short.length >= 4 && long.includes(short);
+}
+
+function sideMatches(leg, side) {
+  const wanted = String(side || "").trim().toLowerCase();
+  if (!wanted || wanted === "no play") return false;
+  return [leg.rawSide, leg.side].some((value) => String(value || "").trim().toLowerCase() === wanted);
+}
+
+function linesMatch(left, right) {
+  const clean = (value) => String(value ?? "").trim().replace(/^\+/, "");
+  const a = clean(left);
+  const b = clean(right);
+  if (!a || !b || a === "—" || b === "—" || a === "-" || b === "-") return true;
+  const na = Number(a);
+  const nb = Number(b);
+  if (Number.isFinite(na) && Number.isFinite(nb)) return na === nb;
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 function legMatchesDirect(leg, lock) {
-  if (!lock) return false;
-  if (lock.game && String(leg.gameId) !== String(lock.game)) return false;
-  if (lock.book && !sameParlayBook(leg.vendor, lock.book)) return false;
-  if (lock.market && String(leg.market || "").toLowerCase() !== lock.market.toLowerCase()) return false;
-  if (lock.side && String(leg.rawSide || leg.side || "").toLowerCase() !== lock.side.toLowerCase()) return false;
-  if (lock.player && String(leg.playerId || "") !== lock.player && String(leg.player || "").toLowerCase() !== lock.player.toLowerCase()) return false;
-  if (lock.prop && String(leg.prop || "").toLowerCase() !== lock.prop.toLowerCase()) return false;
-  return Boolean(lock.game || lock.player || lock.prop);
+  if (!lock) return "";
+  if (lock.game && String(leg.gameId) !== String(lock.game)) return "";
+  if (lock.player && String(leg.playerId || "") !== String(lock.player) && String(leg.player || "").toLowerCase() !== String(lock.player).toLowerCase()) return "";
+  if (lock.market && String(leg.market || "").toLowerCase() !== lock.market.toLowerCase()) return "";
+  if (lock.prop && !samePropName(leg.prop, lock.prop)) return "";
+  if (!(lock.game || lock.player || lock.prop || lock.market)) return "";
+  const bookOk = !lock.book || sameParlayBook(leg.vendor, lock.book);
+  const sideOk = !lock.side || String(lock.side).toLowerCase() === "no play" || sideMatches(leg, lock.side);
+  const lineOk = !lock.line || String(lock.side || "").toLowerCase() === "no play" || linesMatch(leg.line, lock.line);
+  return bookOk && sideOk && lineOk ? "exact" : "loose";
 }
 
 function parlayClamp(value, low, high) {
@@ -146,6 +176,14 @@ function parlayToday() {
 
 function parlayDate(value) {
   const raw = String(value || "").trim();
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(parsed);
+    }
+  }
+  if (typeof normalizeDate === "function") return normalizeDate(raw);
   if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
   const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (!match) return "";
@@ -243,10 +281,7 @@ function oddsLegsFromRow(row, league) {
     ["Moneyline Away", row["Moneyline Away Odds"], awayMlProb, row["Moneyline Model Confidence"], row["Moneyline Risk Score"], `${away} moneyline`, null, "Moneyline Best Side", "Away", "Moneyline Sportacular Score"],
     ["Moneyline Home", row["Moneyline Home Odds"], homeMlProb, row["Moneyline Model Confidence"], row["Moneyline Risk Score"], `${home} moneyline`, null, "Moneyline Best Side", "Home", "Moneyline Sportacular Score"]
   ];
-  return legs.filter(leg => {
-    const bestSide = String(row[leg[7]] || "").trim().toLowerCase();
-    return bestSide && bestSide !== "no play" && americanToDecimal(leg[1]);
-  }).map(leg => {
+  return legs.filter((leg) => americanToDecimal(leg[1])).map(leg => {
     const hitRate = leg[6];
     const boardScore = String(row[leg[7]] || "") === leg[8] ? parlayNumber(row[leg[9]]) : null;
     const book = parlayBook(vendor);
@@ -285,7 +320,6 @@ function oddsLegsFromRow(row, league) {
 }
 
 function propLegsFromRow(row, league) {
-  if (String(row["Best Side"] || "").trim().toLowerCase() === "no play") return [];
   const gameId = String(row["Game Id"] || "").trim();
   const player = row["Player Name"] || "Player";
   const propType = row["Prop Type"] || "Prop";
@@ -451,7 +485,7 @@ function renderSlip() {
           ${parlayLegs.map((leg, index) => `
             <tr>
               ${parlayLegCells(leg, "slip")}
-              <td><button type="button" data-remove="${index}">Remove</button></td>
+              <td><a class="table-add-link" href="#parlay-slip" data-remove="${index}">Remove</a></td>
             </tr>
           `).join("")}
         </tbody>
@@ -684,10 +718,44 @@ async function loadSavedParlaySlip() {
 }
 
 function addLeg(leg) {
-  if (parlayLegs.some(existing => existing.key === leg.key)) return;
+  if (!leg || parlayLegs.some(existing => existing.key === leg.key)) return false;
   parlayLegs.push(leg);
   renderSlip();
   noteParlaySaveState();
+  return true;
+}
+
+function parlaySearchTokens(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[—–]/g, " ")
+    .replace(/\bml\b/g, " moneyline ")
+    .replace(/\bno play\b/g, " ")
+    .split(/[^a-z0-9.]+/)
+    .map(token => token.replace(/^\.+|\.+$/g, ""))
+    .filter(token => token && token !== "at" && token !== "the" && token !== "a");
+}
+
+function legTextHit(leg, query) {
+  const tokens = parlaySearchTokens(query);
+  if (!tokens.length) return true;
+  const prettyProp = typeof formatPropTypeLabel === "function" ? formatPropTypeLabel(leg.prop) : "";
+  const hay = [leg.label, leg.matchup, leg.player, leg.market, leg.prop, prettyProp, leg.side, leg.rawSide, leg.line, leg.book, leg.vendor]
+    .join(" ")
+    .toLowerCase();
+  return tokens.every(token => hay.includes(token));
+}
+
+let parlayFoundLegs = [];
+
+function showParlayAddResult(link, added) {
+  if (link) {
+    link.textContent = added ? "Added" : "On slip";
+    link.classList.add("is-added");
+  }
+  const status = document.getElementById("parlay-search-status");
+  if (status) status.textContent = added ? "Added to the slip." : "Already on the slip.";
+  document.getElementById("parlay-slip")?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 async function findLegs() {
@@ -698,29 +766,50 @@ async function findLegs() {
   const results = document.getElementById("parlay-results");
   status.textContent = "Loading open legs...";
   results.innerHTML = "";
+  parlayFoundLegs = [];
   try {
     const unavailable = await unavailableGameIds(league);
     const today = parlayToday();
     const direct = parlayDirectMatch;
     parlayDirectMatch = null;
     const rows = await loadParlayCSV(board === "odds" ? PARLAY_ODDS_URLS[league] : PARLAY_PROPS_URLS[league]);
-    const openRows = rows.filter(row => {
+    const rowIsOpen = (row) => {
       const gameId = String(row["Game Id"] || "").trim();
+      if (gameId && unavailable.has(gameId)) return false;
+      if (direct && direct.game && gameId === String(direct.game)) return true;
       const date = parlayDate(row["Game Date"]);
-      return (!date || date >= today) && (!gameId || !unavailable.has(gameId));
-    });
+      return !date || date >= today;
+    };
+    const openRows = rows.filter(rowIsOpen);
     const legs = openRows.flatMap(row => board === "odds" ? oddsLegsFromRow(row, league) : propLegsFromRow(row, league));
-    const textMatches = legs.filter(leg => !query || leg.label.toLowerCase().includes(query));
-    const directMatches = direct ? legs.filter(leg => legMatchesDirect(leg, direct)) : [];
-    const matches = (directMatches.length ? directMatches : textMatches).slice(0, 24);
-    if (matches.length === 1) {
-      const already = parlayLegs.some(existing => existing.key === matches[0].key);
-      addLeg(matches[0]);
-      status.textContent = already ? "Already on the slip." : "Added to the slip.";
+    const textMatches = legs.filter(leg => legTextHit(leg, query));
+    let matches = textMatches;
+    if (direct && (direct.game || direct.player || direct.prop || direct.market)) {
+      const exact = legs.filter(leg => legMatchesDirect(leg, direct) === "exact");
+      const loose = legs.filter(leg => legMatchesDirect(leg, direct));
+      matches = exact.length ? exact : (loose.length ? loose : textMatches);
+    }
+    matches = matches.slice(0, 24);
+    parlayFoundLegs = matches;
+    if (!matches.length) {
+      const lockedId = direct && direct.game ? String(direct.game) : "";
+      const started = rows.some(row => {
+        const gameId = String(row["Game Id"] || "").trim();
+        return gameId && unavailable.has(gameId) && (!lockedId || gameId === lockedId);
+      });
+      status.textContent = started && lockedId
+        ? "That game has already started or is final, so it stays off the parlay."
+        : "No upcoming legs matched. Games that have already started stay off the parlay.";
       return;
     }
-    status.textContent = matches.length ? `${matches.length} legs ready. Choose one to add.` : "No upcoming legs matched. Games that have already started stay off the parlay.";
-    results.innerHTML = matches.length ? `
+    if (matches.length === 1) {
+      const added = addLeg(matches[0]);
+      status.textContent = added ? "Added to the slip." : "Already on the slip.";
+      document.getElementById("parlay-slip")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
+    status.textContent = `${matches.length} legs ready. Choose one to add.`;
+    results.innerHTML = `
       <div class="odds-table-wrap pin-last-col">
         <table class="odds-table">
           <thead>
@@ -742,16 +831,13 @@ async function findLegs() {
             ${matches.map((leg, index) => `
               <tr>
                 ${parlayLegCells(leg, board === "odds" ? "odds" : "props")}
-                <td><button type="button" data-add="${index}">Add</button></td>
+                <td class="parlay-add-cell"><a class="table-add-link" href="#parlay-slip" data-add="${index}">Add</a></td>
               </tr>
             `).join("")}
           </tbody>
         </table>
       </div>
-    ` : "";
-    results.querySelectorAll("[data-add]").forEach(button => {
-      button.addEventListener("click", () => addLeg(matches[Number(button.dataset.add)]));
-    });
+    `;
   } catch (error) {
     status.textContent = `The board could not be loaded. You can still type a leg. ${error.message}`;
   }
@@ -770,19 +856,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     const leagueSelect = document.getElementById("parlay-league");
     const boardSelect = document.getElementById("parlay-board");
     const searchInput = document.getElementById("parlay-search");
-    if (leagueSelect && parlayQuery.get("league")) leagueSelect.value = parlayQuery.get("league");
-    if (boardSelect && parlayQuery.get("board")) boardSelect.value = parlayQuery.get("board");
+    if (leagueSelect && parlayQuery.get("league")) {
+      const requestedLeague = String(parlayQuery.get("league") || "").trim().toLowerCase();
+      if ([...leagueSelect.options].some(option => option.value === requestedLeague)) leagueSelect.value = requestedLeague;
+    }
+    if (boardSelect && parlayQuery.get("board")) {
+      const requestedBoard = String(parlayQuery.get("board") || "").trim().toLowerCase();
+      if ([...boardSelect.options].some(option => option.value === requestedBoard)) boardSelect.value = requestedBoard;
+    }
     if (searchInput && requestedSearch) searchInput.value = requestedSearch;
     parlayDirectMatch = {
       game: parlayQuery.get("game") || "",
       market: parlayQuery.get("market") || "",
       side: parlayQuery.get("side") || "",
+      line: parlayQuery.get("line") || "",
       book: parlayQuery.get("book") || "",
       player: parlayQuery.get("player") || "",
       prop: parlayQuery.get("prop") || ""
     };
     findLegs();
   }
+  document.getElementById("parlay-results").addEventListener("click", event => {
+    const link = event.target.closest("[data-add]");
+    if (!link) return;
+    event.preventDefault();
+    const leg = parlayFoundLegs[Number(link.getAttribute("data-add"))];
+    if (!leg) return;
+    showParlayAddResult(link, addLeg(leg));
+  });
   document.getElementById("parlay-save").addEventListener("click", saveParlaySlip);
   document.getElementById("parlay-clear").addEventListener("click", async () => {
     parlayLegs.length = 0;
@@ -794,6 +895,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("parlay-slip").addEventListener("click", event => {
     const button = event.target.closest("[data-remove]");
     if (!button) return;
+    event.preventDefault();
     parlayLegs.splice(Number(button.dataset.remove), 1);
     renderSlip();
     noteParlaySaveState();

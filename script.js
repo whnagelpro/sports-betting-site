@@ -863,6 +863,13 @@ function normalizeDate(value) {
     return `${year}-${month}-${day}`;
   }
 
+  if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+    const stamped = new Date(raw);
+    if (!Number.isNaN(stamped.getTime())) {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(stamped);
+    }
+  }
+
   const parsed = new Date(raw);
   if (!Number.isNaN(parsed.getTime())) {
     const year = parsed.getFullYear();
@@ -2114,23 +2121,43 @@ function propOddsToShow(prop) {
   return formatAmericanOdds(prop.genericOdds || prop.overOdds || prop.underOdds);
 }
 
+function parlaySideToken(value) {
+  const text = String(value || "").trim().toLowerCase();
+  if (!text || text === "—" || text === "-") return "";
+  if (text === "no play") return "No Play";
+  if (text.includes("under")) return "Under";
+  if (text.includes("over")) return "Over";
+  if (text === "away") return "Away";
+  if (text === "home") return "Home";
+  return String(value || "").trim();
+}
+
 function parlayPropQuery(prop, playerName) {
   const name = playerName || (typeof getPropFullName === "function" ? getPropFullName(prop) : "") || "Player";
   const propType = prop?.propType || prop?.displayName || "Prop";
   const rawLine = prop?.lineValue ?? prop?.line ?? "";
   const shownLine = String(rawLine).trim() || "—";
-  const side = prop?.bestSide || prop?.betType || prop?.recommendation || "";
+  const side = parlaySideToken(prop?.bestSide || prop?.betType || prop?.recommendation || "");
+  const shownSide = side === "No Play" ? "" : side;
   const book = displayBook(prop?.vendor || prop?.sportsbook);
-  return `${name} ${propType} ${shownLine} ${side} ${book}`.replace(/\s+/g, " ").trim();
+  return `${name} ${propType} ${shownLine} ${shownSide} ${book}`.replace(/\s+/g, " ").trim();
+}
+
+function parlayOddsLine(game, rank) {
+  const side = String(rank?.side || "").trim();
+  if (rank?.market === "Total") return game?.totalValue ?? "";
+  if (rank?.market === "Spread") return side === "Away" ? (game?.spreadAwayValue ?? "") : (game?.spreadHomeValue ?? "");
+  return "";
 }
 
 function parlayOddsHref(game, rank, league) {
   const params = new URLSearchParams({
-    league: league || "",
+    league: String(league || "").toLowerCase(),
     board: "odds",
     game: game?.gameId || "",
     market: rank?.market || "",
     side: rank?.side || "",
+    line: parlayOddsLine(game, rank),
     book: game?.vendor || "",
     q: parlayOddsQuery(game, rank)
   });
@@ -2139,12 +2166,13 @@ function parlayOddsHref(game, rank, league) {
 
 function parlayPropHref(prop, league, playerName) {
   const params = new URLSearchParams({
-    league: league || prop?.league || "",
+    league: String(league || prop?.league || "").toLowerCase(),
     board: "props",
     game: prop?.gameId || "",
-    player: prop?.playerId || "",
+    player: prop?.playerId || playerName || "",
     prop: prop?.propType || prop?.displayName || "",
-    side: prop?.bestSide || prop?.betType || prop?.recommendation || "",
+    side: parlaySideToken(prop?.bestSide || prop?.betType || prop?.recommendation || ""),
+    line: prop?.lineValue ?? prop?.line ?? "",
     book: prop?.vendor || prop?.sportsbook || "",
     q: parlayPropQuery(prop, playerName)
   });
@@ -2319,7 +2347,7 @@ function createBetCard(game, tierName = "Rookie", league = "nba") {
               </tr>
             </tbody>
           </table>
-          ${isPlay && !gameHasStarted(game.scheduleStatus) ? `<a class="card-link" href="parlay.html?league=${encodeURIComponent(league)}&board=odds&q=${encodeURIComponent(headline?.bet || `${game.awayTeam} at ${game.homeTeam}`)}">Add Best Side to Parlay</a>` : ""}
+          ${isPlay && headline && !gameHasStarted(game.scheduleStatus) ? `<a class="card-link" href="${parlayOddsHref(game, headline, league)}">Add Best Side to Parlay</a>` : ""}
         </div>
       </div>
 
