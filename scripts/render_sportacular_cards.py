@@ -18,6 +18,14 @@ except ImportError:
 PHX = ZoneInfo("America/Phoenix")
 W, H = 1080, 1920
 SECONDS = 10
+# Instagram's crop keeps the center square of this 9:16 frame (420px off
+# the top and the bottom). YouTube shows the whole frame. Keep every
+# glyph inside that square, with a margin, and off both side edges.
+SAFE_MARGIN_Y = 36
+SAFE_MARGIN_X = 90
+SAFE_TOP = (H - W) // 2 + SAFE_MARGIN_Y
+SAFE_BOTTOM = H - (H - W) // 2 - SAFE_MARGIN_Y
+MAX_TEXT_W = W - SAFE_MARGIN_X * 2
 
 SHEETS = [
     ("NBA",
@@ -88,8 +96,6 @@ def phoenix_start(value, today):
     when = when.astimezone(PHX)
     if when.date() != today:
         return None
-    if not date_only and when <= datetime.now(PHX):
-        return None
     return when
 
 
@@ -154,28 +160,50 @@ def render_png(blocks, path, font_path):
     draw = ImageDraw.Draw(image)
     cache = {}
 
-    def font(size):
+    def face_for(size):
         if size not in cache:
             cache[size] = ImageFont.truetype(font_path, size)
         return cache[size]
 
-    laid = []
-    for text, role in blocks:
-        if role == "gap":
-            laid.append(("", None, 46))
-            continue
-        size = {"title": 58, "body": 52, "disclaimer": 34}[role]
-        face = font(size)
-        while size > 30 and draw.textlength(text, font=face) > 980:
-            size -= 2
-            face = font(size)
-        box = draw.textbbox((0, 0), text or " ", font=face)
-        laid.append((text, face, box[3] - box[1] + 16))
-    y = max(140, (H - sum(item[2] for item in laid)) // 2)
-    for text, face, height in laid:
+    def layout(scale):
+        sizes = {
+            "title": max(28, round(54 * scale)),
+            "body": max(24, round(48 * scale)),
+            "disclaimer": max(20, round(32 * scale)),
+        }
+        gap_h = max(14, round(28 * scale))
+        lead = max(6, round(10 * scale))
+        laid = []
+        total = 0
+        for text, role in blocks:
+            if role == "gap":
+                laid.append(("gap", None, None, gap_h))
+                total += gap_h
+                continue
+            size = sizes[role]
+            face = face_for(size)
+            box = draw.textbbox((0, 0), text, font=face)
+            while size > 18 and box[2] - box[0] > MAX_TEXT_W:
+                size -= 1
+                face = face_for(size)
+                box = draw.textbbox((0, 0), text, font=face)
+            height = box[3] - box[1] + lead
+            laid.append((text, face, box, height))
+            total += height
+        return laid, total
+
+    safe_h = SAFE_BOTTOM - SAFE_TOP
+    laid, total = layout(1)
+    scale = 1.0
+    while total > safe_h and scale > 0.55:
+        scale = round(scale - 0.03, 2)
+        laid, total = layout(scale)
+    y = SAFE_TOP + max(0, (safe_h - total) // 2)
+    for text, face, box, height in laid:
         if face is not None and text:
-            width = draw.textlength(text, font=face)
-            draw.text(((W - width) / 2, y), text, font=face, fill="white")
+            ink_w = box[2] - box[0]
+            x = (W - ink_w) / 2 - box[0]
+            draw.text((x, y - box[1]), text, font=face, fill="white")
         y += height
     image.save(path)
 
