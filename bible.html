@@ -7,12 +7,12 @@
   <meta name="description" content="The Sportacular Bible is the reference for every number, term, and page on Sportacular Analytics, with formulas and worked examples." />
   <link rel="canonical" href="https://sportacularanalytics.com/bible.html" />
   <link rel="icon" href="/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=20261212a" />
+  <link rel="stylesheet" href="style.css?v=20261212b" />
   <style>
     .bible {
       max-width: 780px;
       margin: 0 auto;
-      padding: 10px 0 70px;
+      padding: 16px 28px 80px;
     }
     .bible h1 {
       font-size: 2.4rem;
@@ -32,14 +32,19 @@
     .bible p, .bible li {
       color: #d5deee;
     }
+    .bible p, .bible li, .bible h1, .bible h2, .bible h3, .bible td, .bible th {
+      overflow-wrap: break-word;
+    }
     .bible p {
       margin: 0.7rem 0;
     }
     .bible ul, .bible ol {
-      margin: 0.5rem 0 0.8rem 1.3rem;
+      margin: 0.55rem 0 0.9rem;
+      padding-left: 1.35rem;
     }
     .bible li {
       margin: 0.35rem 0;
+      padding-left: 0.15rem;
     }
     .bible a {
       color: #7dd3fc;
@@ -61,11 +66,12 @@
       background: #111a2b;
       border: 1px solid #22304a;
       border-radius: 16px;
-      padding: 18px 22px;
+      padding: 18px 20px;
       margin-top: 22px;
     }
     .bible-toc ol {
-      margin-bottom: 0;
+      margin: 0.4rem 0 0;
+      padding-left: 1.35rem;
     }
     .example, .formula {
       background: #111a2b;
@@ -88,39 +94,122 @@
     .bible th, .bible td {
       border-bottom: 1px solid #22304a;
       text-align: left;
-      padding: 8px 8px;
+      padding: 10px 12px;
       vertical-align: top;
     }
     .bible th {
       color: #ffffff;
     }
+    @media (max-width: 768px) {
+      .bible {
+        width: 100%;
+        padding: 18px 22px 72px;
+      }
+      .bible h1 {
+        font-size: 1.9rem;
+      }
+      .bible h2 {
+        font-size: 1.35rem;
+      }
+      .bible table {
+        font-size: 0.92rem;
+      }
+      .bible th, .bible td {
+        padding: 10px 10px 10px 0;
+      }
+      .bible td + td, .bible th + th {
+        padding-left: 12px;
+      }
+    }
+    @page {
+      margin: 0.45in;
+    }
     @media print {
-      body {
-        background: #fff;
-        color: #111;
+      html, body {
+        background: #fff !important;
+        color: #111 !important;
       }
       .site-header, .site-footer, .bible-actions, .no-print {
         display: none !important;
       }
-      .bible, .bible p, .bible li, .bible h1, .bible h2, .bible h3, .bible th, .bible td {
-        color: #111;
-      }
-      .bible h2 {
-        border-top: 1px solid #ccc;
-        break-after: avoid;
-      }
-      .example, .formula, .bible-toc {
-        background: #f7f7f7;
-        border-color: #ccc;
-        break-inside: avoid;
-      }
-      .bible a {
-        color: #111;
-        text-decoration: none;
-      }
       .bible {
         max-width: none;
-        padding: 0;
+        width: auto;
+        margin: 0;
+        padding: 0.35in 0.4in !important;
+        color: #111 !important;
+        font-size: 12pt;
+        line-height: 1.5;
+      }
+      .bible p, .bible li, .bible h1, .bible h2, .bible h3,
+      .bible th, .bible td, .bible strong, .bible-kicker, .bible a {
+        color: #111 !important;
+      }
+      .bible h1 {
+        font-size: 22pt;
+        line-height: 1.2;
+        margin: 0 0 10pt;
+      }
+      .bible h2 {
+        font-size: 16pt;
+        margin: 18pt 0 6pt;
+        padding-top: 10pt;
+        border-top: 1px solid #888;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .bible h3 {
+        font-size: 13pt;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .bible p, .bible li {
+        font-size: 12pt;
+        orphans: 3;
+        widows: 3;
+      }
+      .bible-kicker {
+        font-size: 10pt;
+        letter-spacing: 0.12em;
+        color: #111 !important;
+      }
+      .bible a {
+        text-decoration: underline;
+      }
+      .bible ul, .bible ol, .bible-toc ol {
+        margin-left: 0;
+        padding-left: 1.2rem;
+      }
+      .example, .formula, .bible-toc {
+        background: #f3f3f3 !important;
+        border: 1px solid #888 !important;
+        border-left: 4px solid #111 !important;
+        color: #111 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .bible table {
+        width: 100%;
+        border-collapse: collapse;
+        page-break-inside: auto;
+      }
+      .bible tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .bible th, .bible td {
+        border: 1px solid #888 !important;
+        padding: 7px 10px !important;
+        color: #111 !important;
+        background: #fff !important;
+      }
+      .bible th {
+        background: #eee !important;
+        font-weight: 700;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
     }
   </style>
@@ -840,7 +929,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=20261212a"></script>
+  <script src="script.js?v=20261212b"></script>
   <script>
     document.getElementById("bible-print").addEventListener("click", function () {
       window.print();

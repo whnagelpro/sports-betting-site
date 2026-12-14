@@ -4170,11 +4170,36 @@ transition:.2s;
     padding-left: 16px;
   }
 
+  .odds-table-wrap .odds-table:not(.odds-summary-table) th.rank-col,
+  .odds-table-wrap .odds-table:not(.odds-summary-table) td.rank-col {
+    width: auto;
+    min-width: 2.8rem;
+    padding-left: 12px;
+    padding-right: 8px;
+  }
+
   .odds-table-wrap .odds-table th:last-child,
   .odds-table-wrap .odds-table td:last-child,
   .odds-summary-table th:last-child,
   .odds-summary-table td:last-child {
     padding-right: 16px;
+  }
+
+  .odds-table-wrap > :not(table) {
+    padding-left: 16px;
+    padding-right: 16px;
+    box-sizing: border-box;
+  }
+
+  .table-add-link,
+  .parlay-results .table-add-link,
+  .parlay-slip .table-add-link {
+    min-width: 64px;
+    min-height: 44px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 
